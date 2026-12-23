@@ -114,9 +114,17 @@ Specification pinned for Conjecture 1:
 - Baseline linear specification (\eqref{LinearSpec}) with K >= 1 strictly exogenous covariates:
     z_t(q, r, x, theta) = gamma_{q,r} + x_t' beta_q,
   under the paper's normalizations gamma_{1,r} = 0, gamma_{q,1} = 0, beta_1 = 0, alpha_1 = 0.
-- Note: At least one time-varying covariate (K >= 1, non-constant x_t) is necessary;
-  with constant x_t the parameterized family is linearly dependent (e.g., (Q,T)=(2,4) has
-  rank 6 < 8, and (3,4) has rank 27 < 33 with dim M(3,4) = 51).
+- Note: The conjecture as stated for all Q >= 2, T >= 3 needs covariates that vary over time
+  (K >= 1, x_t not constant in t). With constant x_t it fails in general, but how it fails
+  depends on (Q,T). Numerical evidence, not a proof: ranks modulo two 31-bit primes at random
+  draws of the normalized parameters, for every y_0.
+    T = 3: the family keeps full rank l(Q,3) = Q for Q = 2, 3, 4, 5. For Q = 2 it also spans
+      (dim M(2,3) = 2); for Q = 3, 4, 5 spanning fails (dim M(Q,3) = 9, 24, 50).
+    T >= 4: the family was linearly dependent, and did not span, in every case computed:
+      (Q,T) = (2,4) has rank 6 < 8 = dim M; (3,4) has rank 27 < 33 with dim M = 51;
+      (4,4) has rank 52 < 56 with dim M = 176; (2,5) has rank 14 < 22 = dim M;
+      (3,5) has rank 105 < 162 with dim M = 198; (2,6) has rank 30 < 52 = dim M.
+  With x_t varying freely over t, rank and dim M both equalled l(Q,T) in all of these cases.
 - Quantified over ALL initial conditions y_0 in {1, ..., Q}.
 
 Linear forms in eta = (eta_1, ..., eta_Q):
