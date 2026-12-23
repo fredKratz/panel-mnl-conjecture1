@@ -1,0 +1,11 @@
+name = "panel_multinomial_logit"
+version = "0.1.0"
+defaultTargets = ["Proofs", "PanelMNL"]
+
+[[lean_lib]]
+name = "Proofs"
+srcDir = "proofs"
+
+[[lean_lib]]
+name = "PanelMNL"
+srcDir = "proofs"
