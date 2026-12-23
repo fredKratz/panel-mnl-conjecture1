@@ -1,0 +1,115 @@
+# Pinned Mathematical Definitions & Conjecture 1
+# Source: Kevin Dano, Bo E. Honoré, and Martin Weidner (2026),
+# "Dynamic Panel Multinomial Logit Models", arXiv:2610.17104 (draft-2026-12.tex)
+
+## 1. Dynamic Panel Multinomial Logit Model (Section 2, eqs. (1)-(6))
+
+Parameters:
+- Q >= 2: number of discrete choice alternatives, indexed by {1, ..., Q} (or Fin Q in 0-indexed Lean).
+- T >= 3: number of post-initial time periods, indexed by {1, ..., T} (or Fin T in 0-indexed Lean).
+- y_0 in {1, ..., Q}: initial condition at t = 0.
+- alpha = (alpha_1, ..., alpha_Q) in R^Q: individual-specific fixed effects.
+- z_t(q, r, x, theta) in R: known index function for period t in {1, ..., T},
+  current choice q in {1, ..., Q}, lagged choice r in {1, ..., Q}.
+  (Baseline linear specification: z_t(q, r, x, theta) = gamma_{q,r} + x_t' beta_q,
+  normalized by gamma_{1,r} = 0, gamma_{q,1} = 0, beta_1 = 0, alpha_1 = 0.)
+
+One-step conditional choice probability (eq. (5), \eqref{DefPt}):
+  p_t(q | y_{t-1}, x, theta, alpha) :=
+    exp(z_t(q, y_{t-1}, x, theta) + alpha_q) /
+    sum_{r=1}^Q exp(z_t(r, y_{t-1}, x, theta) + alpha_r).
+
+Joint probability of outcome sequence y = (y_1, ..., y_T) in {1, ..., Q}^T (eq. (6), \eqref{JointProb}):
+  p(y | y_0, x, theta, alpha) := prod_{t=1}^T p_t(y_t | y_{t-1}, x, theta, alpha).
+
+Multiplicative / algebraic parameterization (Appendix \ref{app:counting:poly}):
+  w_t(q, r) := exp(z_t(q, r, x, theta)) > 0,   eta_q := exp(alpha_q) > 0.
+  Then p_t(q | r, eta) = (w_t(q, r) * eta_q) / (sum_{u=1}^Q w_t(u, r) * eta_u).
+
+## 2. Valid Fixed-Effect-Free Moment Space M(Q, T) (Section 3.1, eqs. (7)-(8))
+
+For fixed (y_0, x, theta), a function m : {1, ..., Q}^T -> R is a valid fixed-effect-free
+moment function if for all alpha in R^Q (equivalently all eta in (0, infinity)^Q):
+  sum_{y in {1, ..., Q}^T} m(y) * p(y | y_0, x, theta, alpha) = 0.
+
+The valid moment space M(Q, T) = M_{y_0, x, theta}(Q, T) is the R-linear subspace of
+all such functions m in R^{Q^T}.
+
+## 3. Transformed Model & Permutation-Differencing Ratio (Sections 3.2-3.3, Lemmas 1-2)
+
+Let sigma : {1, ..., T} -> {1, ..., T} be a permutation, with convention sigma(0) := sigma(T).
+The transformed model probability (\eqref{AuxModel}, \eqref{AuxModelSimplified}) is:
+  p^sigma(y | y_0, x, theta, alpha) := prod_{t=1}^T p_t(y_{sigma(t-1)} | y_{t-1}, x, theta, alpha).
+
+The true model corresponds to the cyclic increment sigma_+(t) = t + 1 (t < T), sigma_+(T) = 1.
+The generation order of sigma (\eqref{TauDefinition}) is:
+  tau(k) := sigma^k(T)   for k = 1, ..., T.
+
+A permutation sigma is cyclic iff {sigma^k(T) : k = 0, ..., T-1} = {1, ..., T}
+(equivalently, tau : {1, ..., T} -> {1, ..., T} is a bijection, with tau(T) = T).
+For cyclic sigma, p^sigma factors as a T-step Markov chain in generation order (\eqref{AuxModelTau}):
+  p^sigma(y | y_0, x, theta, alpha) =
+    p_1(y_{tau(1)} | y_0) * prod_{k=2}^T p_{tau(k-1)+1}(y_{tau(k)} | y_{tau(k-1)}).
+
+Lemma 1 (\ref{lemma:cyclic}): If sigma is cyclic, then
+  sum_{y in {1, ..., Q}^T} p^sigma(y | y_0, x, theta, alpha) = 1.
+
+Lemma 2 (\ref{lemma:SnoAlpha}): For any permutation sigma,
+  p^sigma(y | y_0, x, theta, alpha) / p(y | y_0, x, theta, alpha) = S^sigma_{y_0}(y, x, theta),
+where (\eqref{DefS}):
+  S^sigma_{y_0}(y, x, theta) :=
+    exp( sum_{t=1}^T [ z_t(y_{sigma(t-1)}, y_{t-1}, x, theta) - z_t(y_t, y_{t-1}, x, theta) ] )
+    = prod_{t=1}^T ( w_t(y_{sigma(t-1)}, y_{t-1}) / w_t(y_t, y_{t-1}) ),
+which is completely free of alpha (eta).
+
+## 4. Permutation-Differencing Moment Construction (Theorem 1, eqs. (17)-(19))
+
+Let sigma_1 != sigma_2 be two cyclic permutations of {1, ..., T} with generation orders
+tau_1, tau_2, and let k in {1, ..., T} be the smallest index such that tau_1(k) != tau_2(k).
+For any q in {1, ..., Q}, define:
+  m^{sigma_1, sigma_2, q}_{y_0}(y, x, theta) :=
+    1{y_{tau_1(k)} = q} * S^{sigma_1}_{y_0}(y, x, theta)
+    - 1{y_{tau_2(k)} = q} * S^{sigma_2}_{y_0}(y, x, theta).
+
+Theorem 1 (\ref{th:MainTheorem}): For any weighting function g : {1, ..., Q}^{k-1} -> R,
+  y |-> g(y_{tau_1(1)}, ..., y_{tau_1(k-1)}) * m^{sigma_1, sigma_2, q}_{y_0}(y, x, theta)
+belongs to M(Q, T).
+
+## 5. Parameterized Family and Counting Formula l(Q, T) (Section 3.4, eqs. (22)-(23))
+
+Index tuples (j, t, s_2, q) satisfy:
+- j in {0, 1, ..., T - 3};
+- t = (t_1 < ... < t_j) subset {1, ..., T - 1} with t_r = r for r = 1, ..., max(0, j - (Q - 2));
+- s_1 := min({1, ..., T - 1} \ t);
+- s_2 in {1, ..., T - 1} \ (t union {s_1});
+- q = (q_0, q_1, ..., q_j) in {1, ..., Q}^{j+1}.
+
+Let r_1 < ... < r_{T-j-3} be the remaining elements of {1, ..., T - 1} \ (t union {s_1, s_2}).
+Define cyclic permutations sigma_1, sigma_2 via their generation orders:
+  tau_1 = (t_1, ..., t_j, s_1, s_2, r_1, ..., r_{T-j-3}, T),
+  tau_2 = (t_1, ..., t_j, s_2, s_1, r_1, ..., r_{T-j-3}, T).
+
+The parameterized moment function (\eqref{MomentParameterized}) is:
+  m^{j, t, s_1, s_2, q}_{y_0}(y, x, theta) :=
+    ( prod_{l=1}^j 1{y_{t_l} = q_l} ) *
+    ( 1{y_{s_1} = q_0} * S^{sigma_1}_{y_0}(y, x, theta)
+      - 1{y_{s_2} = q_0} * S^{sigma_2}_{y_0}(y, x, theta) ).
+
+Exact count of index tuples (\eqref{CountingFormula}):
+  l(Q, T) := sum_{j=0}^{T-3} C(T - 1 - max(j - (Q - 2), 0), min(Q - 2, j)) * (T - 2 - j) * Q^{j+1}
+  (with l(Q, T) = 0 for T <= 2).
+
+Closed forms / values (Table 1):
+- l(Q, 1) = l(Q, 2) = 0; l(Q, 3) = Q.
+- l(2, T) = 2^T - 2T.
+- l(3, T) = 3^T - C(3T, 2) + 6(T - 1).
+- l(4, T) = 4^T - C(4T, 3) + 40(T - 1)^2.
+- For Q >= T - 1: l(Q, T) = Q^T - Q * (2 + Q - T) * (1 + Q)^{T-2}.
+
+## 6. Conjecture 1 (\ref{conj:counting})
+
+For all T >= 3, Q >= 2, and generic (y_0, x, theta_0):
+1. (Linear Independence) The l(Q, T) parameterized moment functions are linearly independent
+   in R^{Q^T}, hence dim M(Q, T) >= l(Q, T).
+2. (Completeness / Spanning) Every valid moment function in M(Q, T) is a linear combination
+   of these l(Q, T) functions, hence dim M(Q, T) = l(Q, T).
