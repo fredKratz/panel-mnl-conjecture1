@@ -11,12 +11,15 @@
      and the root-bound theorem (`polyEval_eq_zero_of_roots`).
   3. Finite linear algebra on `Fin Q → K`: Gaussian-elimination duality (`not_inSpan_exists_ker`)
      and finite hyperplane avoidance on a subspace (`exists_ker_avoiding_all`).
-  4. C05 Part (i): Explicit normalized `LinearSpec` witness `witnessWeights` (`X_{t,l} = 2^{(t+1)+l*(T+1)}`)
-     and proof `witness_satisfies_ConditionG` that `ConditionG (witnessWeights K Q T) y₀` holds
-     for all `Q ≥ 2`, `T ≥ 1`, and all `y₀ : Fin Q`.
+  4. C05 Part (i), witness only: explicit weights `witnessWeights`, `w_t(r,l) = X_{t,l}^r` with
+     `X_{t,l} = 2^{(t+1)+l*(T+1)}`, over any `OrderedField K`, and the proof
+     `witness_satisfies_ConditionG` that `ConditionG (witnessWeights K Q T) y₀` holds for all
+     `Q ≥ 2`, `T ≥ 1`, and all `y₀ : Fin Q`. This file has no real exponential, no `LinearSpec`
+     and no measure. That these weights come from a normalized real `LinearSpec` parameter, and
+     that (G) fails only on a Lebesgue-null set of such parameters, is proved in `Genericity.lean`.
   5. C05 Part (ii'): Corrected Lemma A (`lemmaA_complement` and `lemmaA_u_indep`), showing that
      under `ConditionG M y₀`, any linear relation `∑ u_P(η) * N_P(η) / L₁(η) = 0` on `η > 0`
-     with each `N_P` in a complement of `span(P.forms M)` forces every `N_P = 0`, and in
+     with each `N_P` zero or outside `span(P.forms M)` forces every `N_P = 0`, and in
      particular `{u_P : |P| ≤ Q - 1}` are linearly independent.
 -/
 import PanelMNL
@@ -1118,8 +1121,9 @@ section Witness
 variable {K : Type} [OrderedField K]
 
 /-- Distinct positive base-`(T+1)` witness node `X_{t,l} = 2^{(t+1) + l*(T+1)}`.
-    Corresponds to normalized `LinearSpec` with `K = 1`, `x_t = t + 1`, `β_r = r * log 2`,
-    `γ_{r,l} = l * (T + 1) * β_r` (with `β_0 = 0`, `γ_{0,l} = 0`, `γ_{r,0} = 0`). -/
+    It is meant to match the normalized `LinearSpec` with one covariate, `x_t = t + 1`,
+    `β_r = r * log 2`, `γ_{r,l} = l * (T + 1) * β_r` (0-based, so `β_0 = γ_{0,l} = γ_{r,0} = 0`).
+    That match is not proved in this file; see `Genericity.exists_param_witness`. -/
 def witnessNode (Q T : Nat) (t : Fin T) (l : Fin Q) : K :=
   twoPow ((t.val + 1) + l.val * (T + 1))
 
@@ -1179,8 +1183,10 @@ theorem nodup_getElem_inj {α : Type} {l : List α} (hnd : l.Nodup)
       simp only [List.getElem_cons_succ] at heq
       exact congrArg Nat.succ (ih hnd.2 (by simp at hi; omega) (by simp at hj; omega) heq)
 
-/-- **C05 Part (i)**: For all `Q ≥ 2`, `T ≥ 1`, and ALL initial conditions `y₀ : Fin Q`,
-    the explicit normalized `LinearSpec` witness satisfies `ConditionG`. -/
+/-- **C05 Part (i), witness**: For all `Q ≥ 2`, `T ≥ 1`, and ALL initial conditions `y₀ : Fin Q`,
+    the explicit weights `witnessWeights K Q T` satisfy `ConditionG`. This is a statement about one
+    weight array per `(Q, T)`, not about generic parameters (for those see
+    `Genericity.ae_conditionG`). -/
 theorem witness_satisfies_ConditionG (K : Type) [OrderedField K] (Q T : Nat)
     (hQ : 2 ≤ Q) (_hT : 1 ≤ T) (y₀ : Fin Q) :
     ConditionG (witnessWeights K Q T) y₀ where
@@ -1700,8 +1706,9 @@ theorem clearedSum_eq_zero_all {Q T : Nat} (M : MNLWeights K Q T)
 
 /-- **C05 Part (ii') — Corrected Lemma A**:
     Under `ConditionG M y₀`, let `Ps` be a duplicate-free list of labelled sets with `|P| ≤ Q - 1`,
-    and for each `P ∈ Ps` let `N P` be a linear form lying in a fixed complement of `span(P.forms M)`
-    (encoded directly as `N P = 0 ∨ ¬ InSpan (N P) (P.forms M)`).
+    and for each `P ∈ Ps` let `N P` be a linear form that is zero or outside `span(P.forms M)`.
+    This hypothesis is implied by `N P` lying in a fixed complement of `span(P.forms M)`, and is
+    weaker; the version with complements is `Genericity.eq_zero_of_mem_compl`.
     If `∑_{P ∈ Ps} u_P(η) * N_P(η) / L₁(η) = 0` for all `η > 0`, then `N P = 0` for every `P ∈ Ps`. -/
 theorem lemmaA_complement {Q T : Nat} (hQ : 0 < Q) (hT : 0 < T)
     (M : MNLWeights K Q T) (y₀ : Fin Q) (hG : ConditionG M y₀)
