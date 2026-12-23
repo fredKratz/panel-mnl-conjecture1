@@ -33,5 +33,9 @@ name = "Completeness"
 srcDir = "proofs"
 
 [[lean_lib]]
+name = "CaseT3"
+srcDir = "proofs"
+
+[[lean_lib]]
 name = "Genericity"
 srcDir = "proofs"
