@@ -2,7 +2,7 @@
 # Source: Kevin Dano, Bo E. Honoré, and Martin Weidner (2026),
 # "Dynamic Panel Multinomial Logit Models", arXiv:2610.17104 (draft-2026-12.tex)
 
-## 1. Dynamic Panel Multinomial Logit Model (Section 2, eqs. (1)-(6))
+## 1. Dynamic Panel Multinomial Logit Model (Section 2, \eqref{ModelChoice}-\eqref{JointProb})
 
 Parameters:
 - Q >= 2: number of discrete choice alternatives, indexed by {1, ..., Q} (or Fin Q in 0-indexed Lean).
@@ -14,19 +14,19 @@ Parameters:
   (Baseline linear specification: z_t(q, r, x, theta) = gamma_{q,r} + x_t' beta_q,
   normalized by gamma_{1,r} = 0, gamma_{q,1} = 0, beta_1 = 0, alpha_1 = 0.)
 
-One-step conditional choice probability (eq. (5), \eqref{DefPt}):
+One-step conditional choice probability (\eqref{DefPt}):
   p_t(q | y_{t-1}, x, theta, alpha) :=
     exp(z_t(q, y_{t-1}, x, theta) + alpha_q) /
     sum_{r=1}^Q exp(z_t(r, y_{t-1}, x, theta) + alpha_r).
 
-Joint probability of outcome sequence y = (y_1, ..., y_T) in {1, ..., Q}^T (eq. (6), \eqref{JointProb}):
+Joint probability of outcome sequence y = (y_1, ..., y_T) in {1, ..., Q}^T (\eqref{JointProb}):
   p(y | y_0, x, theta, alpha) := prod_{t=1}^T p_t(y_t | y_{t-1}, x, theta, alpha).
 
 Multiplicative / algebraic parameterization (Appendix \ref{app:counting:poly}):
   w_t(q, r) := exp(z_t(q, r, x, theta)) > 0,   eta_q := exp(alpha_q) > 0.
   Then p_t(q | r, eta) = (w_t(q, r) * eta_q) / (sum_{u=1}^Q w_t(u, r) * eta_u).
 
-## 2. Valid Fixed-Effect-Free Moment Space M(Q, T) (Section 3.1, eqs. (7)-(8))
+## 2. Valid Fixed-Effect-Free Moment Space M(Q, T) (Section 3.1, \eqref{MomentCondition}, \eqref{MomentConditionSum})
 
 For fixed (y_0, x, theta), a function m : {1, ..., Q}^T -> R is a valid fixed-effect-free
 moment function if for all alpha in R^Q (equivalently all eta in (0, infinity)^Q):
@@ -62,7 +62,7 @@ where (\eqref{DefS}):
     = prod_{t=1}^T ( w_t(y_{sigma(t-1)}, y_{t-1}) / w_t(y_t, y_{t-1}) ),
 which is completely free of alpha (eta).
 
-## 4. Permutation-Differencing Moment Construction (Theorem 1, eqs. (17)-(19))
+## 4. Permutation-Differencing Moment Construction (Theorem 1, \eqref{MainMoment}-\eqref{MainMomentUnconditional})
 
 Let sigma_1 != sigma_2 be two cyclic permutations of {1, ..., T} with generation orders
 tau_1, tau_2, and let k in {1, ..., T} be the smallest index such that tau_1(k) != tau_2(k).
@@ -75,7 +75,7 @@ Theorem 1 (\ref{th:MainTheorem}): For any weighting function g : {1, ..., Q}^{k-
   y |-> g(y_{tau_1(1)}, ..., y_{tau_1(k-1)}) * m^{sigma_1, sigma_2, q}_{y_0}(y, x, theta)
 belongs to M(Q, T).
 
-## 5. Parameterized Family and Counting Formula l(Q, T) (Section 3.4, eqs. (22)-(23))
+## 5. Parameterized Family and Counting Formula l(Q, T) (Section 3.4, \eqref{MomentParameterized}, \eqref{CountingFormula})
 
 Index tuples (j, t, s_2, q) satisfy:
 - j in {0, 1, ..., T - 3};
@@ -111,7 +111,7 @@ Closed forms / values (Table 1):
 ## 6. Explicit Genericity Condition (G) & Conjecture 1 (\ref{conj:counting})
 
 Specification pinned for Conjecture 1:
-- Baseline linear specification (LinearSpec, eq. (3)) with K >= 1 strictly exogenous covariates:
+- Baseline linear specification (\eqref{LinearSpec}) with K >= 1 strictly exogenous covariates:
     z_t(q, r, x, theta) = gamma_{q,r} + x_t' beta_q,
   under the paper's normalizations gamma_{1,r} = 0, gamma_{q,1} = 0, beta_1 = 0, alpha_1 = 0.
 - Note: At least one time-varying covariate (K >= 1, non-constant x_t) is necessary;
