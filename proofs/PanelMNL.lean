@@ -4,26 +4,46 @@
           "Dynamic Panel Multinomial Logit Models", arXiv:2610.17104
 
   This module formalizes:
-  1. Ordered field abstraction and finite sum / product combinators (with permutation invariance).
+  1. Field-with-positive-elements abstraction (`OrderedField`, see its docstring) and finite sum / product combinators (with permutation invariance).
   2. The dynamic panel multinomial logit (MNL) model in multiplicative coordinates
      w_t(q, r) = exp(z_t(q, r, x, θ)) > 0 and η_q = exp(α_q) > 0:
-     - One-step conditional choice probabilities p_t(q | r, α) (eq. (5))
-     - Joint outcome probabilities p(y | y₀, α) (eq. (6))
-  3. The valid fixed-effect-free moment space M(Q, T) (eq. (8)) and its K-linear subspace structure.
-  4. Permutations, cyclic permutations, generation order τ(k) = σ^k(T) (eq. (10)),
-     transformed model p^σ (eq. (9), (12)), and likelihood ratio S^σ (eq. (13)).
+     - One-step conditional choice probabilities p_t(q | r, α) (label DefPt)
+     - Joint outcome probabilities p(y | y₀, α) (label JointProb)
+  3. The valid fixed-effect-free moment space M(Q, T) (label MomentConditionSum) and its K-linear subspace structure.
+  4. Permutations, cyclic permutations, generation order τ(k) = σ^k(T) (label TauDefinition),
+     transformed model p^σ (labels AuxModel, AuxModelSimplified), and likelihood ratio S^σ (label DefS).
   5. Complete kernel-verified proofs of:
      - Lemma 1 (`lemma_cyclic`): ∑_y p^σ(y | y₀, α) = 1 for cyclic σ.
      - Lemma 2 (`lemma_SnoAlpha`): p^σ(y | y₀, α) = S^σ_{y₀}(y) * p(y | y₀, α).
      - Theorem 1 (`theorem_MainTheorem`): permutation-differencing moment functions lie in M(Q, T).
-  6. The parameterized family of moments (eq. (22)), exact counting formula ℓ(Q, T) (eq. (23)),
-     verification of Table 1 values, and the statement of Conjecture 1.
+       Also for a general weighting function (`theorem_MainTheorem_weighted`).
+  6. The paper's explicit family of moments (label MomentParameterized) as a finite list
+     (`momentFamily`), with proofs that its members are valid moments and that its index set is
+     enumerated completely, without repetition, with exactly ℓ(Q, T) entries (label CountingFormula).
+  7. Numerical values of ℓ(Q, T) for all entries of the paper's table (label tab:counting).
+  8. The linear forms L_{t,l}, Condition (G), and the STATEMENT (not a proof) of Conjecture 1
+     (label conj:counting) for that family under (G).
+
+  The names in "label ..." are the LaTeX labels of the paper's source.
 -/
 
 namespace PanelMNL
 
 /-! ## Section 1: Ordered Field Abstraction -/
 
+/-- The coefficient field used in this file. Despite the name, this is weaker than an ordered field.
+
+    Assumed: `K` is a commutative field (the `div_*` rules hold for nonzero denominators;
+    `mul_div_assoc` is assumed for every `c`, including `c = 0`), together with a relation `<`
+    used only through the set of elements `a` with `0 < a`: it contains `1`, is closed under
+    `+`, `*` and `/`, and does not contain `0`.
+
+    Not assumed: that `<` is transitive, irreflexive, total or compatible with adding a constant.
+    Results proved for this class hold in every ordered field, once its division by zero satisfies
+    `mul_div_assoc` (as it does with the convention `a / 0 = 0`). The instance `ratOrderedField`
+    below shows that the class is inhabited. No instance for the real numbers is given (the file
+    has no Mathlib), so the application to the paper's model with `w = exp z` and `η = exp α`
+    is not formalized. -/
 class OrderedField (K : Type) extends Add K, Sub K, Mul K, Div K, Neg K, Zero K, One K, LT K where
   add_assoc : ∀ a b c : K, (a + b) + c = a + (b + c)
   add_comm : ∀ a b : K, a + b = b + a
@@ -43,6 +63,29 @@ class OrderedField (K : Type) extends Add K, Sub K, Mul K, Div K, Neg K, Zero K,
   pos_mul : ∀ a b : K, 0 < a → 0 < b → 0 < a * b
   pos_div : ∀ a b : K, 0 < a → 0 < b → 0 < a / b
   pos_ne_zero : ∀ a : K, 0 < a → a ≠ 0
+
+/-- The rational numbers satisfy the class, so results stated for it are not vacuous. -/
+instance ratOrderedField : OrderedField Rat where
+  add_assoc := Rat.add_assoc
+  add_comm := Rat.add_comm
+  zero_add := Rat.zero_add
+  add_neg_cancel := Rat.add_neg_cancel
+  sub_eq_add_neg := Rat.sub_eq_add_neg
+  mul_assoc := Rat.mul_assoc
+  mul_comm := Rat.mul_comm
+  one_mul := Rat.one_mul
+  left_distrib := Rat.mul_add
+  zero_ne_one := by decide
+  div_mul_cancel := fun _ _ h => Rat.div_mul_cancel h
+  mul_div_assoc := fun a b c => by rw [Rat.div_def, Rat.div_def, Rat.mul_assoc]
+  div_mul_div := fun a b c d _ _ => by
+    rw [Rat.div_def, Rat.div_def, Rat.div_def, Rat.inv_mul_rev, Rat.mul_assoc, Rat.mul_assoc,
+      ← Rat.mul_assoc b⁻¹, Rat.mul_comm b⁻¹ c, Rat.mul_assoc c, Rat.mul_comm b⁻¹]
+  zero_lt_one := by decide
+  pos_add := fun a b ha hb => by grind
+  pos_mul := fun _ _ ha hb => Rat.mul_pos ha hb
+  pos_div := fun a b ha hb => by rw [Rat.div_def]; exact Rat.mul_pos ha (Rat.inv_pos.2 hb)
+  pos_ne_zero := fun _ h => Rat.ne_of_gt h
 
 section FieldLemmas
 
@@ -547,7 +590,7 @@ theorem seqSum_reindex {K : Type} [OrderedField K] {Q T : Nat} (τ : Perm T)
   rw [hmap]
   exact listSum_perm (hperm.map f)
 
-/-! ## Section 5: Dynamic Panel Multinomial Logit Model (Section 2, eqs. (5)-(6)) -/
+/-! ## Section 5: Dynamic Panel Multinomial Logit Model (Section 2) -/
 
 /-- Strictly positive exponentiated index weights `w_t(q, r) = exp(z_t(q, r, x, θ)) > 0`. -/
 structure MNLWeights (K : Type) [OrderedField K] (Q T : Nat) where
@@ -573,7 +616,7 @@ theorem stepDenom_pos {K : Type} [OrderedField K] {Q T : Nat} (hQ : 0 < Q)
     0 < stepDenom M α t r :=
   finSum_pos hQ _ (fun u => OrderedField.pos_mul _ _ (M.w_pos t u r) (α.η_pos u))
 
-/-- One-step conditional choice probability `p_t(q | r, x, θ, α)` (eq. (5), `\eqref{DefPt}`). -/
+/-- One-step conditional choice probability `p_t(q | r, x, θ, α)` (label DefPt). -/
 def stepProb {K : Type} [OrderedField K] {Q T : Nat}
     (M : MNLWeights K Q T) (α : FixedEffect K Q) (t : Fin T) (q r : Fin Q) : K :=
   (M.w t q r * α.η q) / stepDenom M α t r
@@ -592,7 +635,7 @@ theorem stepProb_sum_one {K : Type} [OrderedField K] {Q T : Nat} (hQ : 0 < Q)
   rw [listSum_map_div_const _ _ _ hd]
   exact div_self hd
 
-/-- Joint probability `p(y | y₀, x, θ, α) = ∏_{t=1}^T p_t(y_t | y_{t-1}, x, θ, α)` (eq. (6)). -/
+/-- Joint probability `p(y | y₀, x, θ, α) = ∏_{t=1}^T p_t(y_t | y_{t-1}, x, θ, α)` (label JointProb). -/
 def jointProb {K : Type} [OrderedField K] {Q T : Nat}
     (M : MNLWeights K Q T) (y₀ : Fin Q) (α : FixedEffect K Q) (y : OutcomeSeq Q T) : K :=
   finProd (fun t => stepProb M α t (y t) (prevChoice y₀ y t))
@@ -602,7 +645,7 @@ theorem jointProb_pos {K : Type} [OrderedField K] {Q T : Nat} (hQ : 0 < Q)
     0 < jointProb M y₀ α y :=
   finProd_pos _ (fun t => stepProb_pos hQ M α t _ _)
 
-/-! ## Section 6: Valid Fixed-Effect-Free Moment Space M(Q, T) (Section 3.1, eq. (8)) -/
+/-! ## Section 6: Valid Fixed-Effect-Free Moment Space M(Q, T) (Section 3.1, label MomentConditionSum) -/
 
 /-- A function `m : OutcomeSeq Q T → K` lies in the valid moment space `M(Q, T)` if
     `∑_y m(y) * p(y | y₀, α) = 0` for all fixed effects `α`. -/
@@ -679,7 +722,7 @@ def predPerm (T : Nat) : Perm T :=
 def succPerm (T : Nat) : Perm T :=
   ⟨nextIdx, predIdx, predIdx_nextIdx, nextIdx_predIdx⟩
 
-/-- Transformed model probability `p^σ(y | y₀, x, θ, α)` (eq. (9), (12)). -/
+/-- Transformed model probability `p^σ(y | y₀, x, θ, α)` (labels AuxModel, AuxModelSimplified). -/
 def transformedProb {K : Type} [OrderedField K] {Q T : Nat}
     (M : MNLWeights K Q T) (y₀ : Fin Q) (σ : Perm T) (α : FixedEffect K Q)
     (y : OutcomeSeq Q T) : K :=
@@ -693,7 +736,7 @@ theorem transformedProb_succPerm {K : Type} [OrderedField K] {Q T : Nat}
   intro t
   simp [nextIdx_predIdx]
 
-/-- Fixed-effect-free likelihood ratio `S^σ_{y₀}(y, x, θ)` (eq. (13), `\eqref{DefS}`). -/
+/-- Fixed-effect-free likelihood ratio `S^σ_{y₀}(y, x, θ)` (label DefS). -/
 def ratioS {K : Type} [OrderedField K] {Q T : Nat}
     (M : MNLWeights K Q T) (y₀ : Fin Q) (σ : Perm T) (y : OutcomeSeq Q T) : K :=
   finProd (fun t => M.w t (y (σ.toFun (predIdx t))) (prevChoice y₀ y t) /
@@ -738,7 +781,7 @@ theorem lemma_SnoAlpha {K : Type} [OrderedField K] {Q T : Nat} (hQ : 0 < Q)
 /-- Last time index `T - 1` (representing period `T` in 1-indexed notation). -/
 def lastIdx {T : Nat} (hT : 0 < T) : Fin T := ⟨T - 1, by omega⟩
 
-/-- Generation order `τ(k) = σ^{k+1}(T)` (eq. (10), `\eqref{TauDefinition}`). -/
+/-- Generation order `τ(k) = σ^{k+1}(T)` (label TauDefinition). -/
 def genOrder {T : Nat} (hT : 0 < T) (σ : Perm T) (k : Fin T) : Fin T :=
   Perm.iterate σ (k.val + 1) (lastIdx hT)
 
@@ -849,7 +892,7 @@ theorem cyclic_prevChoice_eq {Q T : Nat} (hT : 0 < T) (c : CyclicPerm T hT)
     simp only [hnz, dite_false]
     congr 1
 
-/-- **Markov Factorization (`\eqref{AuxModelTau}`)**:
+/-- **Markov Factorization (label AuxModelTau)**:
     Rewriting `p^σ` in generation order `τ` yields a standard `T`-step Markov chain. -/
 theorem transformedProb_markov {K : Type} [OrderedField K] {Q T : Nat} (hT : 0 < T)
     (M : MNLWeights K Q T) (y₀ : Fin Q) (c : CyclicPerm T hT) (α : FixedEffect K Q)
@@ -1092,7 +1135,7 @@ theorem lemma_cyclic {K : Type} [OrderedField K] {Q T : Nat} (hQ : 0 < Q) (hT : 
   rw [seqSum_congr hcongr]
   exact seqSum_markovProd _ (fun k r => stepProb_sum_one hQ M α (chainPeriod hT c k) r) y₀
 
-/-! ## Section 8: Permutation-Differencing Moment Construction (Theorem 1, eqs. (17)-(19)) -/
+/-! ## Section 8: Permutation-Differencing Moment Construction (Theorem 1, label th:MainTheorem) -/
 
 /-- Append one choice `q` to a prefix vector `qs : Fin k → Fin Q`. -/
 def snocChoice {Q k : Nat} (qs : Fin k → Fin Q) (q : Fin Q) : Fin (k + 1) → Fin Q :=
@@ -1104,8 +1147,10 @@ def prefixChoiceInd {K : Type} [OrderedField K] {Q T : Nat} (hT : 0 < T)
     (qs : Fin k → Fin Q) (q : Fin Q) (y : OutcomeSeq Q T) : K :=
   prefixInd (k + 1) (snocChoice qs q) (fun i => y (c.τ.toFun i))
 
-/-- Theorem 1 weighted moment function (eqs. (17) & (19)):
-    `m(y) = (∏_{j<k} 1{y_{τ₁(j)} = qs_j}) * (1{y_{τ₁(k)} = q} S^{σ₁}(y) - 1{y_{τ₂(k)} = q} S^{σ₂}(y))`. -/
+/-- Theorem 1 weighted moment function (label MainMoment, times prefix indicators):
+    `m(y) = (∏_{j<k} 1{y_{τ₁(j)} = qs_j}) * (1{y_{τ₁(k)} = q} S^{σ₁}(y) - 1{y_{τ₂(k)} = q} S^{σ₂}(y))`
+    when `τ₁` and `τ₂` agree before position `k` (`mainMoment_eq`). In general the second term
+    carries the prefix indicators of `τ₂`. -/
 def mainMoment {K : Type} [OrderedField K] {Q T : Nat} (hT : 0 < T)
     (M : MNLWeights K Q T) (y₀ : Fin Q)
     (c₁ c₂ : CyclicPerm T hT) (k : Nat) (hk : k < T)
@@ -1175,7 +1220,165 @@ theorem theorem_MainTheorem {K : Type} [OrderedField K] {Q T : Nat} (hQ : 0 < Q)
   rw [prefixProb_congr (k + 1) hk _ _ hP_agree y₀ (snocChoice qs q)]
   exact sub_self _
 
-/-! ## Section 9: Exact Counting Formula ℓ(Q, T) and Conjecture 1 (Section 3.4, eqs. (22)-(23)) -/
+/-! ## Section 8b: Theorem 1 for a general weighting function -/
+
+section GeneralWeight
+
+variable {K : Type} [OrderedField K]
+
+open Classical in
+/-- A product of coordinate indicators is the indicator of equality of vectors. -/
+theorem finProd_ind {Q n : Nat} (u v : Fin n → Fin Q) :
+    finProd (K := K) (fun i => ind (u i) (v i)) = if u = v then 1 else 0 := by
+  by_cases h : u = v
+  · subst h
+    simp only [ite_true]
+    unfold finProd
+    have : ∀ l : List (Fin n), listProd (l.map (fun i => ind (K := K) (u i) (u i))) = 1 := by
+      intro l
+      induction l with
+      | nil => rfl
+      | cons x xs ih =>
+        simp only [List.map_cons, listProd, ih]
+        simp [ind, OrderedField.one_mul]
+    exact this _
+  · simp only [h, ite_false]
+    have hex : ∃ i, u i ≠ v i := Classical.byContradiction fun hc =>
+      h (funext fun i => Classical.byContradiction fun hi => hc ⟨i, hi⟩)
+    obtain ⟨i, hi⟩ := hex
+    unfold finProd
+    have : ∀ l : List (Fin n), i ∈ l → listProd (l.map (fun i => ind (K := K) (u i) (v i))) = 0 := by
+      intro l hl
+      induction l with
+      | nil => cases hl
+      | cons x xs ih =>
+        simp only [List.map_cons, listProd]
+        cases hl with
+        | head => simp [ind, hi, zero_mul]
+        | tail _ hm => rw [ih hm, mul_zero]
+    exact this _ (List.mem_finRange i)
+
+/-- The prefix indicator of `snocChoice qs q`, for the first `k + 1` coordinates of `z`, is the
+    product of the `k` individual indicators and the final one. -/
+theorem prefixInd_snoc {Q T : Nat} (k : Nat) (hk : k < T) (qs : Fin k → Fin Q) (q : Fin Q)
+    (z : OutcomeSeq Q T) :
+    prefixInd (K := K) (k + 1) (snocChoice qs q) z =
+      finProd (fun i : Fin k => ind (z ⟨i.val, by omega⟩) (qs i)) * ind (z ⟨k, hk⟩) q := by
+  induction k generalizing T with
+  | zero =>
+    match T, hk with
+    | T + 1, _ =>
+      simp [prefixInd, snocChoice, finProd, listProd, OrderedField.one_mul, mul_one]
+  | succ k ih =>
+    match T, hk with
+    | T + 1, hk =>
+      have hrest : (fun i : Fin (k + 1) =>
+          snocChoice qs q ⟨i.val + 1, Nat.succ_lt_succ i.isLt⟩) =
+          snocChoice (fun i : Fin k => qs ⟨i.val + 1, by omega⟩) q := by
+        funext i
+        by_cases hi : i.val < k
+        · simp [snocChoice, hi]
+        · simp [snocChoice, hi]
+      rw [prefixInd, hrest, ih (by omega)]
+      unfold finProd
+      rw [List.finRange_succ, List.map_cons, listProd, List.map_map, OrderedField.mul_assoc]
+      simp only [snocChoice, Function.comp_def]
+      rfl
+
+/-- `mainMoment` written out as in the paper (label MainMoment, multiplied by the prefix
+    indicators): when `τ₁` and `τ₂` agree before position `k`,
+    `m(y) = (∏_{j<k} 1{y_{τ₁(j)} = qs_j}) * (1{y_{τ₁(k)} = q} S^{σ₁}(y) - 1{y_{τ₂(k)} = q} S^{σ₂}(y))`. -/
+theorem mainMoment_eq {Q T : Nat} (hT : 0 < T) (M : MNLWeights K Q T) (y₀ : Fin Q)
+    (c₁ c₂ : CyclicPerm T hT) (k : Nat) (hk : k < T)
+    (hagree : ∀ (j : Fin T), j.val < k → c₁.τ.toFun j = c₂.τ.toFun j)
+    (qs : Fin k → Fin Q) (q : Fin Q) (y : OutcomeSeq Q T) :
+    mainMoment hT M y₀ c₁ c₂ k hk qs q y =
+      finProd (fun i : Fin k => ind (y (c₁.τ.toFun ⟨i.val, by omega⟩)) (qs i)) *
+        (ind (y (c₁.τ.toFun ⟨k, hk⟩)) q * ratioS M y₀ c₁.σ y -
+          ind (y (c₂.τ.toFun ⟨k, hk⟩)) q * ratioS M y₀ c₂.σ y) := by
+  have h2 : finProd (K := K) (fun i : Fin k => ind (y (c₂.τ.toFun ⟨i.val, by omega⟩)) (qs i)) =
+      finProd (fun i : Fin k => ind (y (c₁.τ.toFun ⟨i.val, by omega⟩)) (qs i)) := by
+    apply finProd_congr
+    intro i
+    rw [hagree ⟨i.val, by omega⟩ i.isLt]
+  unfold mainMoment prefixChoiceInd
+  rw [prefixInd_snoc k hk, prefixInd_snoc k hk, h2, mul_sub,
+      OrderedField.mul_assoc, OrderedField.mul_assoc]
+
+open Classical in
+/-- Picking out one term of a duplicate-free sum with an indicator. -/
+theorem listSum_ite_eq_mul {α : Type} (l : List α) (hl : l.Nodup) (a : α)
+    (ha : a ∈ l) (f : α → K) :
+    listSum (l.map (fun x => f x * (if a = x then 1 else 0))) = f a := by
+  induction l with
+  | nil => cases ha
+  | cons x xs ih =>
+    rw [List.nodup_cons] at hl
+    simp only [List.map_cons, listSum]
+    by_cases hx : a = x
+    · subst hx
+      have hz : xs.map (fun x => f x * (if a = x then (1 : K) else 0)) = xs.map (fun _ => 0) := by
+        apply List.map_congr_left
+        intro b hb
+        have : a ≠ b := fun h => hl.1 (h ▸ hb)
+        simp [this, mul_zero]
+      rw [hz, listSum_map_zero]
+      simp [mul_one, add_zero]
+    · have ha' : a ∈ xs := by
+        cases ha with
+        | head => exact absurd rfl hx
+        | tail _ h => exact h
+      rw [ih hl.2 ha']
+      simp [hx, mul_zero, OrderedField.zero_add]
+
+/-- A finite sum of valid moment functions is a valid moment function. -/
+theorem validMoment_listSum {Q T : Nat} (M : MNLWeights K Q T) (y₀ : Fin Q) {α : Type}
+    (l : List α) (f : α → OutcomeSeq Q T → K) (hf : ∀ a ∈ l, IsValidMoment M y₀ (f a)) :
+    IsValidMoment M y₀ (fun y => listSum (l.map (fun a => f a y))) := by
+  induction l with
+  | nil => exact validMoment_zero M y₀
+  | cons a l ih =>
+    exact validMoment_add M y₀ (hf a (List.mem_cons_self ..))
+      (ih (fun b hb => hf b (List.mem_cons_of_mem a hb)))
+
+open Classical in
+/-- **Theorem 1 with a general weighting function (label MainMomentUnconditional)**: if `τ₁` and
+    `τ₂` agree before position `k`, then for every `g : {1, ..., Q}^k → K` and every `q`,
+    `y ↦ g(y_{τ₁(0)}, ..., y_{τ₁(k-1)}) * (1{y_{τ₁(k)} = q} S^{σ₁}(y) - 1{y_{τ₂(k)} = q} S^{σ₂}(y))`
+    is a valid moment function. Here `k` is 0-based, so it is the paper's `k - 1`. The paper also
+    assumes that `k` is the first position where the orders differ; that is not needed here. -/
+theorem theorem_MainTheorem_weighted {Q T : Nat} (hQ : 0 < Q) (hT : 0 < T)
+    (M : MNLWeights K Q T) (y₀ : Fin Q)
+    (c₁ c₂ : CyclicPerm T hT) (k : Nat) (hk : k < T)
+    (hagree : ∀ (j : Fin T), j.val < k → c₁.τ.toFun j = c₂.τ.toFun j)
+    (g : (Fin k → Fin Q) → K) (q : Fin Q) :
+    IsValidMoment M y₀ (fun y =>
+      g (fun i => y (c₁.τ.toFun ⟨i.val, Nat.lt_trans i.isLt hk⟩)) *
+        (ind (y (c₁.τ.toFun ⟨k, hk⟩)) q * ratioS M y₀ c₁.σ y -
+          ind (y (c₂.τ.toFun ⟨k, hk⟩)) q * ratioS M y₀ c₂.σ y)) := by
+  have h := validMoment_listSum M y₀ (allSeqs Q k)
+    (fun qs y => g qs * mainMoment hT M y₀ c₁ c₂ k hk qs q y)
+    (fun qs _ => validMoment_smul M y₀ (g qs)
+      (theorem_MainTheorem hQ hT M y₀ c₁ c₂ k hk hagree qs q))
+  intro α
+  rw [← h α]
+  apply seqSum_congr
+  intro y
+  congr 1
+  have hterm : ∀ qs ∈ allSeqs Q k, g qs * mainMoment hT M y₀ c₁ c₂ k hk qs q y =
+      (g qs * (if (fun i : Fin k => y (c₁.τ.toFun ⟨i.val, Nat.lt_trans i.isLt hk⟩)) = qs
+        then 1 else 0)) *
+        (ind (y (c₁.τ.toFun ⟨k, hk⟩)) q * ratioS M y₀ c₁.σ y -
+          ind (y (c₂.τ.toFun ⟨k, hk⟩)) q * ratioS M y₀ c₂.σ y) := by
+    intro qs _
+    rw [mainMoment_eq hT M y₀ c₁ c₂ k hk hagree, finProd_ind, OrderedField.mul_assoc]
+  dsimp only
+  rw [List.map_congr_left hterm, listSum_map_mul_right,
+      listSum_ite_eq_mul _ (nodup_allSeqs Q k) _ (mem_allSeqs _)]
+
+end GeneralWeight
+
+/-! ## Section 9: Exact Counting Formula ℓ(Q, T) and Conjecture 1 (Section 3.4) -/
 
 /-- Binomial coefficient `C(n, k)`. -/
 def choose : Nat → Nat → Nat
@@ -1183,7 +1386,7 @@ def choose : Nat → Nat → Nat
   | 0, _ + 1 => 0
   | n + 1, k + 1 => choose n k + choose n (k + 1)
 
-/-- Exact conjectured dimension `ℓ(Q, T)` of the valid moment space `M(Q, T)` (eq. (23)):
+/-- Exact conjectured dimension `ℓ(Q, T)` of the valid moment space `M(Q, T)` (label CountingFormula):
     `ℓ(Q, T) = ∑_{j=0}^{T-3} C(T - 1 - max(j - (Q - 2), 0), min(Q - 2, j)) * (T - 2 - j) * Q^{j+1}`. -/
 def ell (Q T : Nat) : Nat :=
   if T < 3 then 0
@@ -1191,7 +1394,11 @@ def ell (Q T : Nat) : Nat :=
     ((List.range (T - 2)).map (fun j =>
       choose (T - 1 - (j - (Q - 2))) (min (Q - 2) j) * (T - 2 - j) * Q ^ (j + 1))).foldl (· + ·) 0
 
-/-! ### Verification of Table 1 values from arXiv:2610.17104 -/
+/-! ### Values of the counting formula in the paper's table (label tab:counting)
+
+These theorems evaluate the arithmetic formula `ell`; they say nothing about the dimension of the
+moment space. Together, `ell_T1`, `ell_T2` and the `ell_table_*` theorems cover every entry of the
+paper's table, `2 ≤ Q ≤ 8` and `1 ≤ T ≤ 8`. -/
 
 theorem ell_T1 (Q : Nat) : ell Q 1 = 0 := rfl
 theorem ell_T2 (Q : Nat) : ell Q 2 = 0 := rfl
@@ -1199,26 +1406,43 @@ theorem ell_T2 (Q : Nat) : ell Q 2 = 0 := rfl
 theorem ell_T3 (Q : Nat) : ell Q 3 = Q := by
   simp [ell, List.range, List.range.loop, choose]
 
+/-- Row `Q = 2` of the table, for `3 ≤ T ≤ 8`. -/
 theorem ell_table_Q2 :
     ell 2 3 = 2 ∧ ell 2 4 = 8 ∧ ell 2 5 = 22 ∧ ell 2 6 = 52 ∧ ell 2 7 = 114 ∧ ell 2 8 = 240 := by
   decide
 
+/-- Row `Q = 3` of the table, for `3 ≤ T ≤ 8`. -/
 theorem ell_table_Q3 :
     ell 3 3 = 3 ∧ ell 3 4 = 33 ∧ ell 3 5 = 162 ∧ ell 3 6 = 606 ∧ ell 3 7 = 2013 ∧ ell 3 8 = 6327 := by
   decide
 
+/-- Row `Q = 4` of the table, for `3 ≤ T ≤ 7`. -/
 theorem ell_table_Q4 :
     ell 4 3 = 4 ∧ ell 4 4 = 56 ∧ ell 4 5 = 524 ∧ ell 4 6 = 3072 ∧ ell 4 7 = 14548 := by
   decide
 
+/-- Row `Q = 5` of the table, for `3 ≤ T ≤ 6`. -/
 theorem ell_table_Q5 :
     ell 5 3 = 5 ∧ ell 5 4 = 85 ∧ ell 5 5 = 965 ∧ ell 5 6 = 9145 := by
   decide
 
-/-! ### Parameterized Index Tuples & Moment Family (Section 3.4, eq. (22)) -/
+/-- The table entries not covered by the four theorems above: `Q = 4` at `T = 8`, `Q = 5` at
+    `T = 7, 8`, and the rows `Q = 6, 7, 8` for `3 ≤ T ≤ 8`. -/
+theorem ell_table_rest :
+    ell 4 8 = 62536 ∧ ell 5 7 = 62500 ∧ ell 5 8 = 358280 ∧
+    ell 6 3 = 6 ∧ ell 6 4 = 120 ∧ ell 6 5 = 1602 ∧ ell 6 6 = 17844 ∧ ell 6 7 = 179094 ∧
+      ell 6 8 = 1399680 ∧
+    ell 7 3 = 7 ∧ ell 7 4 = 161 ∧ ell 7 5 = 2471 ∧ ell 7 6 = 31633 ∧ ell 7 7 = 364791 ∧
+      ell 7 8 = 3929793 ∧
+    ell 8 3 = 8 ∧ ell 8 4 = 208 ∧ ell 8 5 = 3608 ∧ ell 8 6 = 52192 ∧ ell 8 7 = 679976 ∧
+      ell 8 8 = 8274160 := by
+  decide
+
+/-! ### Parameterized Index Tuples & Generation Orders (Section 3.4) -/
 
 /-- Valid index tuple `(j, t, s₁, s₂, q)` parameterizing the `ℓ(Q, T)` moment functions
-    in Section 3.4 (eq. (22)) of `arXiv:2610.17104`. -/
+    in Section 3.4 (label MomentParameterized) of
+    `arXiv:2610.17104`. Periods are 0-based, so `t`, `s₁`, `s₂` lie in `{0, ..., T - 2}`. -/
 structure MomentIndex (Q T : Nat) where
   j : Nat
   hj : j + 3 ≤ T
@@ -1240,7 +1464,7 @@ structure MomentIndex (Q T : Nat) where
   qs : Fin j → Fin Q
   q₀ : Fin Q
 
-/-- Remaining elements of `{0, ..., T-2} \ (t ∪ {s₁, s₂})` in increasing order. -/
+/-- Remaining elements of `{0, ..., T-2}` outside `t ∪ {s₁, s₂}` in increasing order. -/
 def remainingIndices {Q T : Nat} (idx : MomentIndex Q T) : List (Fin T) :=
   (List.finRange T).filter (fun x => x.val < T - 1 ∧ x ∉ idx.t ∧ x ≠ idx.s₁ ∧ x ≠ idx.s₂)
 
@@ -1251,6 +1475,688 @@ def genOrderList₁ {Q T : Nat} (hT : 0 < T) (idx : MomentIndex Q T) : List (Fin
 /-- Generation order list `τ₂ = (t₁, ..., t_j, s₂, s₁, r₁, ..., r_{T-j-3}, T-1)`. -/
 def genOrderList₂ {Q T : Nat} (hT : 0 < T) (idx : MomentIndex Q T) : List (Fin T) :=
   idx.t ++ [idx.s₂, idx.s₁] ++ remainingIndices idx ++ [lastIdx hT]
+
+/-! ### Generation orders of an index as cyclic permutations -/
+
+theorem getElem_append_last {α : Type} (l : List α) (a : α) (n : Nat)
+    (h : n < (l ++ [a]).length) (hn : n + 1 = (l ++ [a]).length) : (l ++ [a])[n] = a := by
+  have hl : n = l.length := by simp at hn; exact hn
+  subst hl
+  simp
+
+/-- The permutation `k ↦ l[k]` given by a duplicate-free list `l` containing every element of
+    `Fin T`. -/
+def permOfList {T : Nat} (l : List (Fin T)) (hnd : l.Nodup) (hmem : ∀ x, x ∈ l) : Perm T :=
+  have hlen : l.length = T := by
+    have h : l.Perm (List.finRange T) :=
+      (List.perm_ext_iff_of_nodup hnd (List.nodup_finRange T)).2
+        (fun x => by simp [hmem x])
+    simpa using h.length_eq
+  { toFun := fun k => l[k.val]'(by omega)
+    invFun := fun x => ⟨l.idxOf x, by
+      have := List.idxOf_lt_length_iff.2 (hmem x); omega⟩
+    left_inv := fun k => Fin.ext (List.Nodup.idxOf_getElem hnd k.val (by omega))
+    right_inv := fun x => List.getElem_idxOf (List.idxOf_lt_length_iff.2 (hmem x)) }
+
+theorem permOfList_apply {T : Nat} (l : List (Fin T)) (hnd : l.Nodup) (hmem : ∀ x, x ∈ l)
+    (k : Fin T) (hk : k.val < l.length) : (permOfList l hnd hmem).toFun k = l[k.val] := rfl
+
+namespace MomentIndex
+
+variable {Q T : Nat}
+
+theorem T_pos (idx : MomentIndex Q T) : 0 < T := by have := idx.hj; omega
+
+theorem mem_remaining (idx : MomentIndex Q T) (x : Fin T) :
+    x ∈ remainingIndices idx ↔ x.val < T - 1 ∧ x ∉ idx.t ∧ x ≠ idx.s₁ ∧ x ≠ idx.s₂ := by
+  simp [remainingIndices]
+
+/-- Any arrangement `(t, a, b, r, T - 1)` with `{a, b} = {s₁, s₂}` lists `Fin T` without
+    repetition. -/
+theorem order_nodup_mem (idx : MomentIndex Q T) (a b : Fin T)
+    (hab : (a = idx.s₁ ∧ b = idx.s₂) ∨ (a = idx.s₂ ∧ b = idx.s₁)) :
+    (idx.t ++ [a, b] ++ remainingIndices idx ++ [lastIdx idx.T_pos]).Nodup ∧
+      ∀ x, x ∈ idx.t ++ [a, b] ++ remainingIndices idx ++ [lastIdx idx.T_pos] := by
+  have ht : idx.t.Nodup := idx.ht_sorted.imp (fun h he => by subst he; omega)
+  have hr : (remainingIndices idx).Nodup :=
+    List.Pairwise.filter _ (List.nodup_finRange T)
+  have hs1 := idx.hs₁_lt
+  have hs2 := idx.hs₂_lt
+  have hs1' := idx.hs₁_not_mem
+  have hs2' := idx.hs₂_not_mem
+  have hne := idx.hs₂_ne
+  have hT := idx.T_pos
+  have ha : a.val < T - 1 ∧ a ∉ idx.t := by
+    rcases hab with ⟨h, _⟩ | ⟨h, _⟩ <;> subst h <;> exact ⟨by assumption, by assumption⟩
+  have hb : b.val < T - 1 ∧ b ∉ idx.t := by
+    rcases hab with ⟨_, h⟩ | ⟨_, h⟩ <;> subst h <;> exact ⟨by assumption, by assumption⟩
+  have hab' : a ≠ b := by
+    rcases hab with ⟨h, h'⟩ | ⟨h, h'⟩ <;> subst h <;> subst h'
+    · exact hne.symm
+    · exact hne
+  have hrem : ∀ x, x ∈ remainingIndices idx ↔ x.val < T - 1 ∧ x ∉ idx.t ∧ x ≠ a ∧ x ≠ b := by
+    intro x
+    rw [mem_remaining]
+    rcases hab with ⟨h, h'⟩ | ⟨h, h'⟩ <;> subst h <;> subst h'
+    · exact Iff.rfl
+    · constructor
+      · rintro ⟨h1, h2, h3, h4⟩; exact ⟨h1, h2, h4, h3⟩
+      · rintro ⟨h1, h2, h3, h4⟩; exact ⟨h1, h2, h4, h3⟩
+  refine ⟨?_, ?_⟩
+  · refine Perm.nodup_append_of_disjoint (Perm.nodup_append_of_disjoint
+      (Perm.nodup_append_of_disjoint ht (by simp [hab']) ?_) hr ?_) (by simp) ?_
+    · intro x hx hx'
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hx'
+      rcases hx' with h | h <;> subst h
+      · exact ha.2 hx
+      · exact hb.2 hx
+    · intro x hx hx'
+      have := (hrem x).1 hx'
+      simp only [List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at hx
+      rcases hx with h | h | h
+      · exact this.2.1 h
+      · exact this.2.2.1 h
+      · exact this.2.2.2 h
+    · intro x hx hx'
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hx'
+      have hv : x.val = T - 1 := by rw [hx']; rfl
+      simp only [List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at hx
+      rcases hx with (h | h | h) | h
+      · have := idx.ht_lt x h; omega
+      · subst h; omega
+      · subst h; omega
+      · have := ((hrem x).1 h).1; omega
+  · intro x
+    simp only [List.mem_append, List.mem_cons, List.not_mem_nil, or_false, hrem]
+    by_cases h1 : x.val < T - 1
+    · by_cases h2 : x ∈ idx.t
+      · exact Or.inl (Or.inl (Or.inl h2))
+      · by_cases h3 : x = a
+        · exact Or.inl (Or.inl (Or.inr (Or.inl h3)))
+        · by_cases h4 : x = b
+          · exact Or.inl (Or.inl (Or.inr (Or.inr h4)))
+          · exact Or.inl (Or.inr ⟨h1, h2, h3, h4⟩)
+    · refine Or.inr (Fin.ext ?_)
+      simp only [lastIdx]; omega
+
+/-- `genOrderList₁` as a permutation `τ₁` of `Fin T`: `τ₁(k)` is entry `k` of the list. -/
+def tau₁ (idx : MomentIndex Q T) : Perm T :=
+  permOfList (genOrderList₁ idx.T_pos idx)
+    (idx.order_nodup_mem _ _ (Or.inl ⟨rfl, rfl⟩)).1 (idx.order_nodup_mem _ _ (Or.inl ⟨rfl, rfl⟩)).2
+
+/-- `genOrderList₂` as a permutation `τ₂` of `Fin T`: `τ₂(k)` is entry `k` of the list. -/
+def tau₂ (idx : MomentIndex Q T) : Perm T :=
+  permOfList (genOrderList₂ idx.T_pos idx)
+    (idx.order_nodup_mem _ _ (Or.inr ⟨rfl, rfl⟩)).1 (idx.order_nodup_mem _ _ (Or.inr ⟨rfl, rfl⟩)).2
+
+theorem length_eq_of_nodup_mem {l : List (Fin T)} (hnd : l.Nodup) (hmem : ∀ x, x ∈ l) :
+    l.length = T := by
+  have h : l.Perm (List.finRange T) :=
+    (List.perm_ext_iff_of_nodup hnd (List.nodup_finRange T)).2 (fun x => by simp [hmem x])
+  simpa using h.length_eq
+
+theorem length_genOrderList₁ (idx : MomentIndex Q T) :
+    (genOrderList₁ idx.T_pos idx).length = T :=
+  length_eq_of_nodup_mem (idx.order_nodup_mem _ _ (Or.inl ⟨rfl, rfl⟩)).1
+    (idx.order_nodup_mem _ _ (Or.inl ⟨rfl, rfl⟩)).2
+
+theorem length_genOrderList₂ (idx : MomentIndex Q T) :
+    (genOrderList₂ idx.T_pos idx).length = T :=
+  length_eq_of_nodup_mem (idx.order_nodup_mem _ _ (Or.inr ⟨rfl, rfl⟩)).1
+    (idx.order_nodup_mem _ _ (Or.inr ⟨rfl, rfl⟩)).2
+
+theorem tau₁_apply (idx : MomentIndex Q T) (k : Fin T) :
+    idx.tau₁.toFun k = (genOrderList₁ idx.T_pos idx)[k.val]'(by
+      rw [idx.length_genOrderList₁]; exact k.isLt) := rfl
+
+theorem tau₂_apply (idx : MomentIndex Q T) (k : Fin T) :
+    idx.tau₂.toFun k = (genOrderList₂ idx.T_pos idx)[k.val]'(by
+      rw [idx.length_genOrderList₂]; exact k.isLt) := rfl
+
+theorem tau₁_last (idx : MomentIndex Q T) :
+    idx.tau₁.toFun (lastIdx idx.T_pos) = lastIdx idx.T_pos := by
+  rw [tau₁_apply]
+  have hl := idx.length_genOrderList₁
+  have hT := idx.T_pos
+  exact getElem_append_last _ _ _ _ (by
+    change T - 1 + 1 = (genOrderList₁ idx.T_pos idx).length; omega)
+
+theorem tau₂_last (idx : MomentIndex Q T) :
+    idx.tau₂.toFun (lastIdx idx.T_pos) = lastIdx idx.T_pos := by
+  rw [tau₂_apply]
+  have hl := idx.length_genOrderList₂
+  have hT := idx.T_pos
+  exact getElem_append_last _ _ _ _ (by
+    change T - 1 + 1 = (genOrderList₂ idx.T_pos idx).length; omega)
+
+/-- The cyclic permutation `σ₁` whose generation order is `(t, s₁, s₂, r, T)`. -/
+def cyc₁ (idx : MomentIndex Q T) : CyclicPerm T idx.T_pos :=
+  CyclicPerm.ofGenOrder idx.T_pos idx.tau₁ idx.tau₁_last
+
+/-- The cyclic permutation `σ₂` whose generation order is `(t, s₂, s₁, r, T)`. -/
+def cyc₂ (idx : MomentIndex Q T) : CyclicPerm T idx.T_pos :=
+  CyclicPerm.ofGenOrder idx.T_pos idx.tau₂ idx.tau₂_last
+
+theorem j_lt (idx : MomentIndex Q T) : idx.j < T := by have := idx.hj; omega
+
+theorem tau₁_lt_j (idx : MomentIndex Q T) (i : Fin T) (hi : i.val < idx.j) :
+    idx.tau₁.toFun i = idx.t[i.val]'(by rw [idx.ht_len]; exact hi) := by
+  rw [tau₁_apply]
+  have := idx.ht_len
+  simp only [genOrderList₁, List.append_assoc]
+  rw [List.getElem_append_left]
+
+theorem tau₂_lt_j (idx : MomentIndex Q T) (i : Fin T) (hi : i.val < idx.j) :
+    idx.tau₂.toFun i = idx.t[i.val]'(by rw [idx.ht_len]; exact hi) := by
+  rw [tau₂_apply]
+  have := idx.ht_len
+  simp only [genOrderList₂, List.append_assoc]
+  rw [List.getElem_append_left]
+
+theorem tau₁_j (idx : MomentIndex Q T) : idx.tau₁.toFun ⟨idx.j, idx.j_lt⟩ = idx.s₁ := by
+  rw [tau₁_apply]
+  have := idx.ht_len
+  simp only [genOrderList₁, List.append_assoc]
+  rw [List.getElem_append_right (by omega)]
+  simp [this]
+
+theorem tau₂_j (idx : MomentIndex Q T) : idx.tau₂.toFun ⟨idx.j, idx.j_lt⟩ = idx.s₂ := by
+  rw [tau₂_apply]
+  have := idx.ht_len
+  simp only [genOrderList₂, List.append_assoc]
+  rw [List.getElem_append_right (by omega)]
+  simp [this]
+
+theorem tau_agree (idx : MomentIndex Q T) (i : Fin T) (hi : i.val < idx.j) :
+    idx.cyc₁.τ.toFun i = idx.cyc₂.τ.toFun i :=
+  (idx.tau₁_lt_j i hi).trans (idx.tau₂_lt_j i hi).symm
+
+end MomentIndex
+
+/-- **The parameterized moment function (label MomentParameterized)** of an index
+    `(j, t, s₁, s₂, q)`:
+    `(∏_{l=1}^j 1{y_{t_l} = q_l}) * (1{y_{s₁} = q₀} S^{σ₁}(y) - 1{y_{s₂} = q₀} S^{σ₂}(y))`,
+    where `σ₁`, `σ₂` are the cyclic permutations with generation orders
+    `(t, s₁, s₂, r, T)` and `(t, s₂, s₁, r, T)`. -/
+def paramMoment {K : Type} [OrderedField K] {Q T : Nat} (M : MNLWeights K Q T) (y₀ : Fin Q)
+    (idx : MomentIndex Q T) : OutcomeSeq Q T → K := fun y =>
+  finProd (fun l : Fin idx.j => ind (y (idx.t[l.val]'(by rw [idx.ht_len]; exact l.isLt)))
+      (idx.qs l)) *
+    (ind (y idx.s₁) idx.q₀ * ratioS M y₀ idx.cyc₁.σ y -
+      ind (y idx.s₂) idx.q₀ * ratioS M y₀ idx.cyc₂.σ y)
+
+/-- `paramMoment` is the Theorem 1 function `mainMoment` for `σ₁`, `σ₂` at position `j`. -/
+theorem paramMoment_eq_mainMoment {K : Type} [OrderedField K] {Q T : Nat}
+    (M : MNLWeights K Q T) (y₀ : Fin Q) (idx : MomentIndex Q T) :
+    paramMoment M y₀ idx =
+      mainMoment idx.T_pos M y₀ idx.cyc₁ idx.cyc₂ idx.j idx.j_lt idx.qs idx.q₀ := by
+  funext y
+  rw [mainMoment_eq _ _ _ _ _ _ _ idx.tau_agree]
+  have h1 : idx.cyc₁.τ.toFun ⟨idx.j, idx.j_lt⟩ = idx.s₁ := idx.tau₁_j
+  have h2 : idx.cyc₂.τ.toFun ⟨idx.j, idx.j_lt⟩ = idx.s₂ := idx.tau₂_j
+  rw [h1, h2]
+  unfold paramMoment
+  congr 1
+  apply finProd_congr
+  intro l
+  have h : idx.cyc₁.τ.toFun ⟨l.val, Nat.lt_trans l.isLt idx.j_lt⟩ = _ :=
+    idx.tau₁_lt_j ⟨l.val, Nat.lt_trans l.isLt idx.j_lt⟩ l.isLt
+  rw [h]
+
+/-- Every function of the parameterized family is a valid moment function. -/
+theorem paramMoment_valid {K : Type} [OrderedField K] {Q T : Nat}
+    (M : MNLWeights K Q T) (y₀ : Fin Q) (idx : MomentIndex Q T) :
+    IsValidMoment M y₀ (paramMoment M y₀ idx) := by
+  rw [paramMoment_eq_mainMoment]
+  exact theorem_MainTheorem (Nat.lt_of_le_of_lt (Nat.zero_le _) y₀.isLt) idx.T_pos M y₀
+    idx.cyc₁ idx.cyc₂ idx.j idx.j_lt idx.tau_agree idx.qs idx.q₀
+
+/-! ### Enumeration of the index set and the count ℓ(Q, T) -/
+
+/-- All sublists of `l` of length `m`, i.e. all ways to choose `m` entries in order. -/
+def chooseLists {α : Type} : List α → Nat → List (List α)
+  | _, 0 => [[]]
+  | [], _ + 1 => []
+  | x :: xs, m + 1 => (chooseLists xs m).map (x :: ·) ++ chooseLists xs (m + 1)
+
+theorem length_chooseLists {α : Type} (l : List α) (m : Nat) :
+    (chooseLists l m).length = choose l.length m := by
+  induction l generalizing m with
+  | nil => cases m <;> simp [chooseLists, choose]
+  | cons x xs ih => cases m <;> simp [chooseLists, choose, ih]
+
+theorem mem_chooseLists {α : Type} (l : List α) (m : Nat) (a : List α) :
+    a ∈ chooseLists l m ↔ a.Sublist l ∧ a.length = m := by
+  induction l generalizing m a with
+  | nil =>
+    cases m with
+    | zero => simp only [chooseLists, List.mem_singleton, List.sublist_nil]
+              exact ⟨fun h => ⟨h, by simp [h]⟩, fun h => h.1⟩
+    | succ m => simp only [chooseLists, List.not_mem_nil, List.sublist_nil, false_iff]
+                rintro ⟨rfl, h⟩; simp at h
+  | cons x xs ih =>
+    cases m with
+    | zero =>
+      simp only [chooseLists, List.mem_singleton]
+      constructor
+      · rintro rfl; exact ⟨List.nil_sublist _, rfl⟩
+      · rintro ⟨_, h⟩; exact List.length_eq_zero_iff.1 h
+    | succ m =>
+      simp only [chooseLists, List.mem_append, List.mem_map, ih, List.sublist_cons_iff]
+      constructor
+      · rintro (⟨b, ⟨hb, hl⟩, rfl⟩ | ⟨h, hl⟩)
+        · exact ⟨Or.inr ⟨b, rfl, hb⟩, by simp [hl]⟩
+        · exact ⟨Or.inl h, hl⟩
+      · rintro ⟨h | ⟨b, rfl, hb⟩, hl⟩
+        · exact Or.inr ⟨h, hl⟩
+        · exact Or.inl ⟨b, ⟨hb, by simpa using hl⟩, rfl⟩
+
+theorem nodup_chooseLists {α : Type} (l : List α) (hl : l.Nodup) (m : Nat) :
+    (chooseLists l m).Nodup := by
+  induction l generalizing m with
+  | nil => cases m <;> simp [chooseLists]
+  | cons x xs ih =>
+    rw [List.nodup_cons] at hl
+    cases m with
+    | zero => simp [chooseLists]
+    | succ m =>
+      simp only [chooseLists]
+      refine Perm.nodup_append_of_disjoint
+        (Perm.nodup_map_of_inj (fun _ _ h => (List.cons.inj h).2) (ih hl.2 m)) (ih hl.2 _) ?_
+      intro a ha ha'
+      obtain ⟨b, _, rfl⟩ := List.mem_map.1 ha
+      exact hl.1 (((mem_chooseLists _ _ _).1 ha').1.subset (List.mem_cons_self ..))
+
+/-- A strictly increasing list whose entries lie in a strictly increasing list `l` is a
+    sublist of `l`. -/
+theorem sublist_of_sorted {T : Nat} (l a : List (Fin T))
+    (hl : l.Pairwise (fun a b => a.val < b.val)) (ha : a.Pairwise (fun a b => a.val < b.val))
+    (h : ∀ x ∈ a, x ∈ l) : a.Sublist l := by
+  induction l generalizing a with
+  | nil =>
+    cases a with
+    | nil => exact List.nil_sublist _
+    | cons x _ => exact absurd (h x (List.mem_cons_self ..)) (by simp)
+  | cons y ys ih =>
+    rw [List.pairwise_cons] at hl
+    cases a with
+    | nil => exact List.nil_sublist _
+    | cons x xs =>
+      have ha' := List.pairwise_cons.1 ha
+      have hxs : ∀ z ∈ xs, z ∈ ys := by
+        intro z hz
+        have hxz := ha'.1 z hz
+        cases h z (List.mem_cons_of_mem x hz) with
+        | tail _ hm => exact hm
+        | head =>
+          cases h x (List.mem_cons_self ..) with
+          | head => omega
+          | tail _ hm => have := hl.1 x hm; omega
+      by_cases hxy : x = y
+      · subst hxy
+        exact (ih xs hl.2 ha'.2 hxs).cons_cons x
+      · refine (ih (x :: xs) hl.2 ha ?_).cons y
+        intro z hz
+        cases hz with
+        | head =>
+          cases h x (List.mem_cons_self ..) with
+          | head => exact absurd rfl hxy
+          | tail _ hm => exact hm
+        | tail _ hm => exact hxs z hm
+
+/-- The `n` consecutive 0-based periods `a, a + 1, ..., a + n - 1`. -/
+def periodsFrom (T a n : Nat) (h : a + n ≤ T) : List (Fin T) :=
+  (List.finRange n).map (fun i => ⟨a + i.val, by omega⟩)
+
+theorem length_periodsFrom (T a n : Nat) (h : a + n ≤ T) :
+    (periodsFrom T a n h).length = n := by simp [periodsFrom]
+
+theorem mem_periodsFrom (T a n : Nat) (h : a + n ≤ T) (x : Fin T) :
+    x ∈ periodsFrom T a n h ↔ a ≤ x.val ∧ x.val < a + n := by
+  simp only [periodsFrom, List.mem_map, List.mem_finRange, true_and]
+  constructor
+  · rintro ⟨i, rfl⟩; exact ⟨by simp, by simp⟩
+  · rintro ⟨h1, h2⟩
+    exact ⟨⟨x.val - a, by omega⟩, Fin.ext (by simp; omega)⟩
+
+theorem sorted_periodsFrom (T a n : Nat) (h : a + n ≤ T) :
+    (periodsFrom T a n h).Pairwise (fun a b => a.val < b.val) := by
+  unfold periodsFrom
+  rw [List.pairwise_map]
+  exact (List.pairwise_lt_finRange n).imp (fun {a b} hab => by
+    have : a.val < b.val := hab
+    simp only; omega)
+
+theorem nodup_of_sorted {T : Nat} {l : List (Fin T)}
+    (h : l.Pairwise (fun a b => a.val < b.val)) : l.Nodup :=
+  h.imp (fun h he => by subst he; omega)
+
+/-- All admissible `t`: the first `max(0, j - (Q - 2))` entries are forced to be the smallest
+    periods, and the other `min(Q - 2, j)` entries are chosen freely from the periods that
+    remain in `{1, ..., T - 1}` (0-based `{0, ..., T - 2}`). -/
+def tChoices (Q T j : Nat) (hj : j + 3 ≤ T) : List (List (Fin T)) :=
+  (chooseLists (periodsFrom T (j - (Q - 2)) (T - 1 - (j - (Q - 2))) (by omega))
+    (min (Q - 2) j)).map (periodsFrom T 0 (j - (Q - 2)) (by omega) ++ ·)
+
+theorem length_tChoices (Q T j : Nat) (hj : j + 3 ≤ T) :
+    (tChoices Q T j hj).length = choose (T - 1 - (j - (Q - 2))) (min (Q - 2) j) := by
+  simp [tChoices, length_chooseLists, length_periodsFrom]
+
+theorem nodup_tChoices (Q T j : Nat) (hj : j + 3 ≤ T) : (tChoices Q T j hj).Nodup :=
+  Perm.nodup_map_of_inj (fun _ _ h => List.append_cancel_left h)
+    (nodup_chooseLists _ (nodup_of_sorted (sorted_periodsFrom ..)) _)
+
+theorem sorted_getElem_ge {T : Nat} (l : List (Fin T))
+    (h : l.Pairwise (fun a b => a.val < b.val)) (r : Nat) (hr : r < l.length) :
+    r ≤ (l[r]).val := by
+  induction r with
+  | zero => exact Nat.zero_le _
+  | succ r ih =>
+    have h1 := ih (by omega)
+    have h2 := List.pairwise_iff_getElem.1 h r (r + 1) (by omega) hr (by omega)
+    omega
+
+/-- `tChoices` contains exactly the lists `t` allowed by `MomentIndex`. -/
+theorem mem_tChoices (Q T j : Nat) (hj : j + 3 ≤ T) (t : List (Fin T)) :
+    t ∈ tChoices Q T j hj ↔
+      t.length = j ∧ (∀ x ∈ t, x.val < T - 1) ∧ t.Pairwise (fun a b => a.val < b.val) ∧
+      ∀ (r : Nat) (_ : r < j - (Q - 2)) (hlt : r < t.length), (t[r]'hlt).val = r := by
+  simp only [tChoices, List.mem_map, mem_chooseLists]
+  constructor
+  · rintro ⟨b, ⟨hb, hl⟩, rfl⟩
+    have hbm : ∀ x ∈ b, j - (Q - 2) ≤ x.val ∧ x.val < T - 1 := by
+      intro x hx
+      have := (mem_periodsFrom _ _ _ _ x).1 (hb.subset hx)
+      omega
+    refine ⟨?_, ?_, ?_, ?_⟩
+    · rw [List.length_append, length_periodsFrom, hl]; omega
+    · intro x hx
+      rcases List.mem_append.1 hx with h | h
+      · have := (mem_periodsFrom _ _ _ _ x).1 h; omega
+      · exact (hbm x h).2
+    · rw [List.pairwise_append]
+      refine ⟨sorted_periodsFrom .., (sorted_periodsFrom ..).sublist hb, ?_⟩
+      intro x hx y hy
+      have h1 := (mem_periodsFrom _ _ _ _ x).1 hx
+      have h2 := hbm y hy
+      omega
+    · intro r hr hlt
+      rw [List.getElem_append_left (by rw [length_periodsFrom]; exact hr)]
+      simp [periodsFrom]
+  · rintro ⟨hlen, hlt, hs, hpre⟩
+    refine ⟨t.drop (j - (Q - 2)), ⟨?_, ?_⟩, ?_⟩
+    · apply sublist_of_sorted _ _ (sorted_periodsFrom ..) (hs.sublist (List.drop_sublist ..))
+      intro x hx
+      rw [mem_periodsFrom]
+      have h1 := hlt x (List.mem_of_mem_drop hx)
+      obtain ⟨i, hi, rfl⟩ := List.getElem_of_mem hx
+      rw [List.getElem_drop] at h1 ⊢
+      have := sorted_getElem_ge t hs (j - (Q - 2) + i) (by
+        rw [List.length_drop] at hi; omega)
+      omega
+    · rw [List.length_drop, hlen]; omega
+    · have htake : periodsFrom T 0 (j - (Q - 2)) (by omega) = t.take (j - (Q - 2)) := by
+        apply List.ext_getElem
+        · rw [length_periodsFrom, List.length_take, hlen]; omega
+        · intro r h1 h2
+          rw [length_periodsFrom] at h1
+          rw [List.getElem_take]
+          apply Fin.ext
+          rw [hpre r h1 (by omega)]
+          simp [periodsFrom]
+      rw [htake, List.take_append_drop]
+
+/-- The elements of `{1, ..., T - 1}` (0-based `{0, ..., T - 2}`) outside `t`, in increasing
+    order. Its first entry is `s₁` and its other entries are the choices for `s₂`. -/
+def outside {T : Nat} (t : List (Fin T)) : List (Fin T) :=
+  (periodsFrom T 0 (T - 1) (by omega)).filter (fun x => decide (x ∉ t))
+
+theorem mem_outside {T : Nat} (t : List (Fin T)) (x : Fin T) :
+    x ∈ outside t ↔ x.val < T - 1 ∧ x ∉ t := by
+  simp [outside, mem_periodsFrom]
+
+theorem sorted_outside {T : Nat} (t : List (Fin T)) :
+    (outside t).Pairwise (fun a b => a.val < b.val) :=
+  (sorted_periodsFrom ..).filter _
+
+theorem length_outside {T : Nat} (t : List (Fin T)) (hnd : t.Nodup)
+    (hlt : ∀ x ∈ t, x.val < T - 1) : (outside t).length = T - 1 - t.length := by
+  have h : (t ++ outside t).Perm (periodsFrom T 0 (T - 1) (by omega)) := by
+    refine (List.perm_ext_iff_of_nodup ?_ (nodup_of_sorted (sorted_periodsFrom ..))).2 ?_
+    · exact Perm.nodup_append_of_disjoint hnd (nodup_of_sorted (sorted_outside t))
+        (fun x hx hx' => ((mem_outside t x).1 hx').2 hx)
+    · intro x
+      rw [List.mem_append, mem_outside, mem_periodsFrom]
+      by_cases hx : x ∈ t
+      · have := hlt x hx; simp [hx]; omega
+      · simp [hx]
+  have hl := h.length_eq
+  rw [List.length_append, length_periodsFrom] at hl
+  omega
+
+theorem outside_ne_nil {Q T j : Nat} {hj : j + 3 ≤ T} {t : List (Fin T)}
+    (ht : t ∈ tChoices Q T j hj) : outside t ≠ [] := by
+  obtain ⟨h1, h2, h3, _⟩ := (mem_tChoices ..).1 ht
+  have hl := length_outside t (nodup_of_sorted h3) h2
+  intro h
+  rw [h, List.length_nil] at hl
+  omega
+
+theorem head_le_of_sorted {T : Nat} {l : List (Fin T)}
+    (h : l.Pairwise (fun a b => a.val < b.val)) (hne : l ≠ []) (x : Fin T) (hx : x ∈ l) :
+    (l.head hne).val ≤ x.val := by
+  cases l with
+  | nil => exact absurd rfl hne
+  | cons a as =>
+    cases hx with
+    | head => exact Nat.le_refl _
+    | tail _ hm => exact Nat.le_of_lt ((List.pairwise_cons.1 h).1 x hm)
+
+theorem mem_tail_iff_of_sorted {T : Nat} {l : List (Fin T)}
+    (h : l.Pairwise (fun a b => a.val < b.val)) (hne : l ≠ []) (x : Fin T) :
+    x ∈ l.tail ↔ x ∈ l ∧ x ≠ l.head hne := by
+  cases l with
+  | nil => exact absurd rfl hne
+  | cons a as =>
+    simp only [List.tail_cons, List.head_cons, List.mem_cons]
+    constructor
+    · intro hx
+      refine ⟨Or.inr hx, fun he => ?_⟩
+      have := (List.pairwise_cons.1 h).1 x hx
+      subst he; omega
+    · rintro ⟨h1 | h1, h2⟩
+      · exact absurd h1 h2
+      · exact h1
+
+/-- Assemble an index from its free coordinates `(j, t, s₂, q)`; `s₁` is the least period
+    outside `t`. -/
+def mkIndex {Q T : Nat} (j : Nat) (hj : j + 3 ≤ T) (t : List (Fin T))
+    (ht : t ∈ tChoices Q T j hj) (s : Fin T) (hs : s ∈ (outside t).tail)
+    (qs : Fin j → Fin Q) (q : Fin Q) : MomentIndex Q T :=
+  have h := (mem_tChoices Q T j hj t).1 ht
+  have hne := outside_ne_nil ht
+  have hhead := (mem_outside t _).1 (List.head_mem hne)
+  have hs' := (mem_tail_iff_of_sorted (sorted_outside t) hne s).1 hs
+  { j := j, hj := hj, t := t, ht_len := h.1, ht_lt := h.2.1, ht_sorted := h.2.2.1
+    ht_prefix := h.2.2.2
+    s₁ := (outside t).head hne
+    hs₁_lt := hhead.1
+    hs₁_not_mem := hhead.2
+    hs₁_min := fun x hx hxt =>
+      head_le_of_sorted (sorted_outside t) hne x ((mem_outside t x).2 ⟨hx, hxt⟩)
+    s₂ := s
+    hs₂_lt := ((mem_outside t s).1 hs'.1).1
+    hs₂_not_mem := ((mem_outside t s).1 hs'.1).2
+    hs₂_ne := hs'.2
+    qs := qs
+    q₀ := q }
+
+/-- Explicit enumeration of the index set: over `j ∈ {0, ..., T - 3}`, admissible `t`,
+    `s₂`, `(q₁, ..., q_j)` and `q₀`. -/
+def allMomentIndex (Q T : Nat) : List (MomentIndex Q T) :=
+  (List.finRange (T - 2)).flatMap fun j =>
+    (tChoices Q T j.val (by omega)).attach.flatMap fun t =>
+      (outside t.val).tail.attach.flatMap fun s =>
+        (allSeqs Q j.val).flatMap fun qs =>
+          (List.finRange Q).map fun q =>
+            mkIndex j.val (by omega) t.val t.property s.val s.property qs q
+
+/-- The enumeration is complete: every index tuple occurs in it. -/
+theorem mem_allMomentIndex {Q T : Nat} (idx : MomentIndex Q T) : idx ∈ allMomentIndex Q T := by
+  obtain ⟨j, hj, t, h1, h2, h3, h4, s₁, h5, h6, h7, s₂, h8, h9, h10, qs, q₀⟩ := idx
+  have ht : t ∈ tChoices Q T j hj := (mem_tChoices ..).2 ⟨h1, h2, h3, h4⟩
+  have hne := outside_ne_nil ht
+  have hs : s₁ = (outside t).head hne := by
+    apply Fin.ext
+    have ha := (mem_outside t _).1 (List.head_mem hne)
+    have hb := h7 _ ha.1 ha.2
+    have hc := head_le_of_sorted (sorted_outside t) hne s₁ ((mem_outside t _).2 ⟨h5, h6⟩)
+    omega
+  subst hs
+  have hs2 : s₂ ∈ (outside t).tail :=
+    (mem_tail_iff_of_sorted (sorted_outside t) hne s₂).2 ⟨(mem_outside t _).2 ⟨h8, h9⟩, h10⟩
+  simp only [allMomentIndex, List.mem_flatMap, List.mem_map]
+  exact ⟨⟨j, by omega⟩, List.mem_finRange _, ⟨t, ht⟩, List.mem_attach .., ⟨s₂, hs2⟩,
+    List.mem_attach .., qs, mem_allSeqs _, q₀, List.mem_finRange _, rfl⟩
+
+theorem nodup_flatMap {α β : Type} (l : List α) (f : α → List β) (hl : l.Nodup)
+    (hf : ∀ a ∈ l, (f a).Nodup) (hinj : ∀ a b x, x ∈ f a → x ∈ f b → a = b) :
+    (l.flatMap f).Nodup := by
+  induction l with
+  | nil => simp
+  | cons a l ih =>
+    rw [List.nodup_cons] at hl
+    rw [List.flatMap_cons]
+    refine Perm.nodup_append_of_disjoint (hf a (List.mem_cons_self ..))
+      (ih hl.2 (fun b hb => hf b (List.mem_cons_of_mem a hb))) ?_
+    intro x hx hx'
+    obtain ⟨b, hb, hxb⟩ := List.mem_flatMap.1 hx'
+    exact hl.1 (hinj a b x hx hxb ▸ hb)
+
+theorem nodup_attach {α : Type} (l : List α) (hl : l.Nodup) : l.attach.Nodup := by
+  have h : (l.attach.map Subtype.val).Nodup := by simpa using hl
+  exact (List.pairwise_map.1 h).imp (fun h he => h (congrArg _ he))
+
+/-- The enumeration has no repetitions. -/
+theorem nodup_allMomentIndex (Q T : Nat) : (allMomentIndex Q T).Nodup := by
+  unfold allMomentIndex
+  refine nodup_flatMap _ _ (List.nodup_finRange _) (fun j _ => ?_) ?_
+  · refine nodup_flatMap _ _ (nodup_attach _ (nodup_tChoices ..)) (fun t _ => ?_) ?_
+    · refine nodup_flatMap _ _ (nodup_attach _
+        ((nodup_of_sorted (sorted_outside t.val)).sublist (List.tail_sublist _)))
+        (fun s _ => ?_) ?_
+      · refine nodup_flatMap _ _ (nodup_allSeqs ..) (fun qs _ => ?_) ?_
+        · exact Perm.nodup_map_of_inj (fun a b h => congrArg MomentIndex.q₀ h)
+            (List.nodup_finRange Q)
+        · intro a b x ha hb
+          obtain ⟨q, _, rfl⟩ := List.mem_map.1 ha
+          obtain ⟨q', _, h⟩ := List.mem_map.1 hb
+          simp only [mkIndex, MomentIndex.mk.injEq, heq_eq_eq, true_and] at h
+          exact h.1.symm
+      · intro a b x ha hb
+        simp only [List.mem_flatMap, List.mem_map] at ha hb
+        obtain ⟨_, _, _, _, rfl⟩ := ha
+        obtain ⟨_, _, _, _, h⟩ := hb
+        exact Subtype.ext (congrArg MomentIndex.s₂ h).symm
+    · intro a b x ha hb
+      simp only [List.mem_flatMap, List.mem_map] at ha hb
+      obtain ⟨_, _, _, _, _, _, rfl⟩ := ha
+      obtain ⟨_, _, _, _, _, _, h⟩ := hb
+      exact Subtype.ext (congrArg MomentIndex.t h).symm
+  · intro a b x ha hb
+    simp only [List.mem_flatMap, List.mem_map] at ha hb
+    obtain ⟨_, _, _, _, _, _, _, _, rfl⟩ := ha
+    obtain ⟨_, _, _, _, _, _, _, _, h⟩ := hb
+    exact Fin.ext (congrArg MomentIndex.j h).symm
+
+theorem length_flatMap_const {α β : Type} (l : List α) (f : α → List β) (n : Nat)
+    (h : ∀ a ∈ l, (f a).length = n) : (l.flatMap f).length = l.length * n := by
+  induction l with
+  | nil => simp
+  | cons a l ih =>
+    rw [List.flatMap_cons, List.length_append, h a (List.mem_cons_self ..),
+      ih (fun b hb => h b (List.mem_cons_of_mem a hb)), List.length_cons, Nat.succ_mul,
+      Nat.add_comm]
+
+theorem length_allSeqs (Q T : Nat) : (allSeqs Q T).length = Q ^ T := by
+  induction T with
+  | zero => simp [allSeqs]
+  | succ T ih =>
+    rw [allSeqs, length_flatMap_const _ _ (Q ^ T) (fun q _ => by rw [List.length_map, ih]),
+      List.length_finRange, Nat.pow_succ, Nat.mul_comm]
+
+/-- **The paper's count (label CountingFormula)**: for all `Q` and `T`, the enumeration of the
+    index set has exactly `ℓ(Q, T)` entries. -/
+theorem length_allMomentIndex (Q T : Nat) : (allMomentIndex Q T).length = ell Q T := by
+  have hblock : ∀ j : Fin (T - 2),
+      ((tChoices Q T j.val (by omega)).attach.flatMap fun t =>
+        (outside t.val).tail.attach.flatMap fun s =>
+          (allSeqs Q j.val).flatMap fun qs =>
+            (List.finRange Q).map fun q =>
+              mkIndex (Q := Q) (T := T) j.val (by omega) t.val t.property s.val s.property
+                qs q).length =
+        choose (T - 1 - (j.val - (Q - 2))) (min (Q - 2) j.val) * (T - 2 - j.val) *
+          Q ^ (j.val + 1) := by
+    intro j
+    rw [length_flatMap_const _ _ ((T - 2 - j.val) * Q ^ (j.val + 1)), List.length_attach,
+      length_tChoices, Nat.mul_assoc]
+    intro t _
+    obtain ⟨h1, h2, h3, _⟩ := (mem_tChoices ..).1 t.property
+    rw [length_flatMap_const _ _ (Q ^ (j.val + 1)), List.length_attach, List.length_tail,
+      length_outside t.val (nodup_of_sorted h3) h2, h1]
+    · congr 1; omega
+    intro s _
+    rw [length_flatMap_const _ _ Q (fun qs _ => by rw [List.length_map, List.length_finRange]),
+      length_allSeqs, Nat.pow_succ]
+  have hfold : ∀ (l : List Nat) (a : Nat), l.foldl (· + ·) a = a + l.sum := by
+    intro l
+    induction l with
+    | nil => simp
+    | cons x xs ih => intro a; rw [List.foldl_cons, ih, List.sum_cons, Nat.add_assoc]
+  have hval : ∀ (n : Nat) (F : Nat → Nat),
+      (List.finRange n).map (fun j => F j.val) = (List.range n).map F := by
+    intro n F
+    apply List.ext_getElem
+    · simp
+    · intro i h1 h2; simp
+  unfold allMomentIndex
+  rw [List.length_flatMap, List.map_congr_left (fun j _ => hblock j),
+    hval (T - 2) (fun j => choose (T - 1 - (j - (Q - 2))) (min (Q - 2) j) * (T - 2 - j) *
+      Q ^ (j + 1))]
+  unfold ell
+  by_cases hT : T < 3
+  · simp only [hT, ite_true]
+    have : T - 2 = 0 := by omega
+    simp [this]
+  · simp only [hT, ite_false]
+    rw [hfold, Nat.zero_add]
+
+/-- The paper's explicit family: the list of the functions `paramMoment` (label
+    MomentParameterized), one for each entry of `allMomentIndex Q T`. -/
+def momentFamily {K : Type} [OrderedField K] {Q T : Nat} (M : MNLWeights K Q T) (y₀ : Fin Q) :
+    List (OutcomeSeq Q T → K) :=
+  (allMomentIndex Q T).map (paramMoment M y₀)
+
+/-- The family has exactly `ℓ(Q, T)` members, counted as list entries. This does not say that
+    they are distinct as functions; that would follow from linear independence. -/
+theorem length_momentFamily {K : Type} [OrderedField K] {Q T : Nat} (M : MNLWeights K Q T)
+    (y₀ : Fin Q) : (momentFamily M y₀).length = ell Q T := by
+  rw [momentFamily, List.length_map, length_allMomentIndex]
+
+/-- Membership in the family: exactly the functions `paramMoment M y₀ idx`. -/
+theorem mem_momentFamily {K : Type} [OrderedField K] {Q T : Nat} (M : MNLWeights K Q T)
+    (y₀ : Fin Q) (m : OutcomeSeq Q T → K) :
+    m ∈ momentFamily M y₀ ↔ ∃ idx : MomentIndex Q T, paramMoment M y₀ idx = m := by
+  simp [momentFamily, mem_allMomentIndex]
+
+/-- Every member of the family is a valid moment function. -/
+theorem momentFamily_valid {K : Type} [OrderedField K] {Q T : Nat} (M : MNLWeights K Q T)
+    (y₀ : Fin Q) : ∀ m ∈ momentFamily M y₀, IsValidMoment M y₀ m := by
+  intro m hm
+  obtain ⟨idx, rfl⟩ := (mem_momentFamily M y₀ m).1 hm
+  exact paramMoment_valid M y₀ idx
+
+/-! ### Linear independence, spans, linear forms and Condition (G) -/
 
 /-- Abstract linear independence of a finite family of functions `OutcomeSeq Q T → K`. -/
 def LinearlyIndependent {K : Type} [OrderedField K] {Q T : Nat}
@@ -1266,14 +2172,104 @@ def SpansValidMoments {K : Type} [OrderedField K] {Q T : Nat}
     ∃ cs : List K, cs.length = ms.length ∧
       ∀ y : OutcomeSeq Q T, m y = listSum ((cs.zip ms).map (fun p => p.1 * p.2 y))
 
-/-- **Conjecture 1 (`conj:counting`, arXiv:2610.17104)**:
-    For a given model `(M, y₀)` with `Q ≥ 2`, `T ≥ 3`, a list `ms` of `ℓ(Q, T)` valid
-    moment functions is a basis of `M(Q, T)` (both linearly independent and spanning). -/
+/-- `f` is a linear combination of the finite family `fs` of functions `ι → K`. -/
+def InSpan {K : Type} [OrderedField K] {ι : Type} (f : ι → K) (fs : List (ι → K)) : Prop :=
+  ∃ cs : List K, cs.length = fs.length ∧
+    ∀ i, f i = listSum ((cs.zip fs).map (fun p => p.1 * p.2 i))
+
+/-- Linear independence of a finite family of functions `ι → K`, for any `ι`: only the zero
+    combination vanishes identically. Repeated entries make a family dependent. -/
+def LinIndep {K : Type} [OrderedField K] {ι : Type} (fs : List (ι → K)) : Prop :=
+  ∀ cs : List K, cs.length = fs.length →
+    (∀ i, listSum ((cs.zip fs).map (fun p => p.1 * p.2 i)) = 0) → ∀ c ∈ cs, c = 0
+
+theorem linearlyIndependent_iff_linIndep {K : Type} [OrderedField K] {Q T : Nat}
+    (ms : List (OutcomeSeq Q T → K)) : LinearlyIndependent ms ↔ LinIndep ms := Iff.rfl
+
+theorem spansValidMoments_iff_inSpan {K : Type} [OrderedField K] {Q T : Nat}
+    (M : MNLWeights K Q T) (y₀ : Fin Q) (ms : List (OutcomeSeq Q T → K)) :
+    SpansValidMoments M y₀ ms ↔ ∀ m, IsValidMoment M y₀ m → InSpan m ms := Iff.rfl
+
+/-- A linear form in `v = (v_1, ..., v_Q)` is represented by its coefficient vector
+    `c : Fin Q → K`; this is its value `∑_r c_r v_r`. -/
+def evalForm {K : Type} [OrderedField K] {Q : Nat} (c v : Fin Q → K) : K :=
+  finSum (fun r => c r * v r)
+
+/-- Coefficient vector of the linear form `L_{t,l}(η) = ∑_r w_t(r, l) η_r`: current choice `r`,
+    previous choice `l`, period `t` (0-based, so `t` here is the paper's period `t + 1`). -/
+def linForm {K : Type} [OrderedField K] {Q T : Nat} (M : MNLWeights K Q T)
+    (t : Fin T) (l : Fin Q) : Fin Q → K :=
+  fun r => M.w t r l
+
+/-- `L_{t,l}(η)` is the logit denominator of period `t` after previous choice `l`. -/
+theorem evalForm_linForm {K : Type} [OrderedField K] {Q T : Nat} (M : MNLWeights K Q T)
+    (α : FixedEffect K Q) (t : Fin T) (l : Fin Q) :
+    evalForm (linForm M t l) α.η = stepDenom M α t l := rfl
+
+/-- Coefficient vector of the coordinate form `η ↦ η_l`. -/
+def coordForm {K : Type} [OrderedField K] {Q : Nat} (l : Fin Q) : Fin Q → K :=
+  fun r => ind r l
+
+theorem evalForm_coordForm {K : Type} [OrderedField K] {Q : Nat} (l : Fin Q) (v : Fin Q → K) :
+    evalForm (coordForm l) v = v l :=
+  listSum_finRange_ind_mul l v
+
+/-- A set `P` of periods in `{1, ..., T - 1}` with a label `q_s ∈ {1, ..., Q}` for each `s ∈ P`.
+    It is stored as the list of pairs `(t, l)` that index the forms `L_{s+1, q_s}`: in 1-based
+    terms `t = s + 1` and `l = q_s`, so `t` runs over the periods `2, ..., T`, which are the
+    nonzero elements of `Fin T`. Strictly increasing periods give at most one label per period
+    and exactly one list per labelled set. -/
+structure LabelledSet (Q T : Nat) where
+  poles : List (Fin T × Fin Q)
+  period_ne_zero : ∀ p ∈ poles, p.1.val ≠ 0
+  sorted : poles.Pairwise (fun a b => a.1.val < b.1.val)
+
+/-- The linear forms `L_{s+1, q_s}`, `s ∈ P`, of a labelled set. -/
+def LabelledSet.forms {K : Type} [OrderedField K] {Q T : Nat} (P : LabelledSet Q T)
+    (M : MNLWeights K Q T) : List (Fin Q → K) :=
+  P.poles.map (fun p => linForm M p.1 p.2)
+
+/-- **Condition (G)** (general position), as pinned in ci/statement.txt, Section 6, for
+    arbitrary positive weights. For every labelled set `P` with at most `Q - 1` periods, the
+    forms `L_{s+1, q_s}`, `s ∈ P`, are linearly independent, and their span contains none of
+    (a) `L_{1, y₀}`, (b) the other forms `L_{t,l}` with `t ≥ 2`, (c) the coordinate forms `η_l`.
+    In `first`, `t.val = 0` picks out the paper's period 1.
+
+    (G) is this project's explicit substitute for the word "generic" in the paper's conjecture;
+    the paper does not state it. This file does not prove that any weights satisfy (G). -/
+structure ConditionG {K : Type} [OrderedField K] {Q T : Nat} (M : MNLWeights K Q T)
+    (y₀ : Fin Q) : Prop where
+  indep : ∀ P : LabelledSet Q T, P.poles.length ≤ Q - 1 → LinIndep (P.forms M)
+  first : ∀ P : LabelledSet Q T, P.poles.length ≤ Q - 1 →
+    ∀ t : Fin T, t.val = 0 → ¬ InSpan (linForm M t y₀) (P.forms M)
+  other : ∀ P : LabelledSet Q T, P.poles.length ≤ Q - 1 →
+    ∀ (t : Fin T) (l : Fin Q), t.val ≠ 0 → (t, l) ∉ P.poles → ¬ InSpan (linForm M t l) (P.forms M)
+  coord : ∀ P : LabelledSet Q T, P.poles.length ≤ Q - 1 →
+    ∀ l : Fin Q, ¬ InSpan (coordForm l) (P.forms M)
+
+/-- **Statement of Conjecture 1 (label conj:counting) at one model `(M, y₀)`.** This is a
+    definition of a proposition. It is NOT proved in this file.
+
+    It says: if `Q ≥ 2`, `T ≥ 3` and Condition (G) holds, then the paper's explicit family
+    `momentFamily M y₀` (label MomentParameterized) is linearly independent and every valid moment
+    function is a linear combination of its members.
+
+    Two facts are theorems, so they are not part of the statement: the family has `ℓ(Q, T)`
+    entries (`length_momentFamily`) and they are valid moments (`momentFamily_valid`).
+
+    Differences from the paper: "generic `(y₀, x, θ₀)`" is replaced by (G), which the paper does
+    not state, and the weights are arbitrary positive elements of `K` rather than exponentials of
+    a real index. To recover the paper's generic form one must also show that (G) holds for
+    generic parameters, which is not done here. -/
 def Conjecture1At {K : Type} [OrderedField K] {Q T : Nat}
-    (M : MNLWeights K Q T) (y₀ : Fin Q) (ms : List (OutcomeSeq Q T → K)) : Prop :=
-  ms.length = ell Q T ∧
-  (∀ m ∈ ms, IsValidMoment M y₀ m) ∧
-  LinearlyIndependent ms ∧
-  SpansValidMoments M y₀ ms
+    (M : MNLWeights K Q T) (y₀ : Fin Q) : Prop :=
+  2 ≤ Q → 3 ≤ T → ConditionG M y₀ →
+    LinearlyIndependent (momentFamily M y₀) ∧ SpansValidMoments M y₀ (momentFamily M y₀)
+
+/-- **Statement of Conjecture 1 over `K`, under Condition (G)**: `Conjecture1At` for all `Q`, `T`,
+    all positive weights and all initial choices. This is a definition of a proposition. It is
+    NOT proved in this file. -/
+def Conjecture1 (K : Type) [OrderedField K] : Prop :=
+  ∀ (Q T : Nat) (M : MNLWeights K Q T) (y₀ : Fin Q), Conjecture1At M y₀
 
 end PanelMNL
