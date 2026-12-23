@@ -101,15 +101,59 @@ Exact count of index tuples (\eqref{CountingFormula}):
 
 Closed forms / values (Table 1):
 - l(Q, 1) = l(Q, 2) = 0; l(Q, 3) = Q.
+- General closed form (C06):
+    l(Q, T) = Q^T - sum_{k=0}^{Q-1} C(T - 1, k) * Q^k * (Q - k)   for all Q >= 2, T >= 2.
 - l(2, T) = 2^T - 2T.
 - l(3, T) = 3^T - C(3T, 2) + 6(T - 1).
 - l(4, T) = 4^T - C(4T, 3) + 40(T - 1)^2.
 - For Q >= T - 1: l(Q, T) = Q^T - Q * (2 + Q - T) * (1 + Q)^{T-2}.
 
-## 6. Conjecture 1 (\ref{conj:counting})
+## 6. Explicit Genericity Condition (G) & Conjecture 1 (\ref{conj:counting})
 
-For all T >= 3, Q >= 2, and generic (y_0, x, theta_0):
-1. (Linear Independence) The l(Q, T) parameterized moment functions are linearly independent
-   in R^{Q^T}, hence dim M(Q, T) >= l(Q, T).
-2. (Completeness / Spanning) Every valid moment function in M(Q, T) is a linear combination
-   of these l(Q, T) functions, hence dim M(Q, T) = l(Q, T).
+Specification pinned for Conjecture 1:
+- Baseline linear specification (LinearSpec, eq. (3)) with K >= 1 strictly exogenous covariates:
+    z_t(q, r, x, theta) = gamma_{q,r} + x_t' beta_q,
+  under the paper's normalizations gamma_{1,r} = 0, gamma_{q,1} = 0, beta_1 = 0, alpha_1 = 0.
+- Note: At least one time-varying covariate (K >= 1, non-constant x_t) is necessary;
+  with constant x_t the parameterized family is linearly dependent (e.g., (Q,T)=(2,4) has
+  rank 6 < 8, and (3,4) has rank 27 < 33 with dim M(3,4) = 51).
+- Quantified over ALL initial conditions y_0 in {1, ..., Q}.
+
+Linear forms in eta = (eta_1, ..., eta_Q):
+  L_{t,l}(eta) := sum_{r=1}^Q pi_t(r, l) * eta_r   (1 <= t <= T, 1 <= l <= Q),
+  L_1 := L_{1, y_0}.
+
+Condition (G) (General Position, C05):
+  For every subset P subseteq {1, ..., T - 1} with |P| <= Q - 1 and every label vector
+  q in {1, ..., Q}^P, the linear forms {L_{t+1, q_t} : t in P} are linearly independent,
+  and their span contains:
+    (a) neither L_1 = L_{1, y_0},
+    (b) nor any other L_{t, l} with t >= 2 and (t - 1, l) notin {(s, q_s) : s in P},
+    (c) nor any coordinate form eta_l (1 <= l <= Q).
+
+Explicit Normalized Witness (K = 1):
+  x_t = t, beta_r = (r - 1) log 2, gamma_{r,l} = (l - 1)(T + 1) beta_r
+  gives X_{t,l} = 2^{t + (l-1)(T+1)} distinct and positive, pi_t(r,l) = X_{t,l}^{r-1},
+  satisfying Condition (G) for every y_0 in {1, ..., Q}. Hence Condition (G) holds outside
+  a Lebesgue-null real-analytic hypersurface in normalized (gamma, beta, x)-space.
+
+Conjecture 1 (Two-part Formal Target):
+  For all Q >= 2, T >= 3, and all y_0 in {1, ..., Q}:
+  (Part I — Genericity, C05) Condition (G) holds at the explicit normalized LinearSpec
+    witness (K >= 1), hence off a Lebesgue-null set.
+  (Part II — Exact Basis under (G), C03 + C06 -> C04) Whenever Condition (G) holds:
+    1. (Linear Independence, C03) The l(Q, T) parameterized moment functions are linearly
+       independent in R^{Q^T}, hence dim M(Q, T) >= l(Q, T).
+    2. (Completeness / Spanning, C06 + C04) dim W >= Q^T - l(Q, T), hence dim M(Q, T) <= l(Q, T),
+       and therefore the l(Q, T) parameterized moment functions form a basis of M(Q, T).
+
+## 7. Lean 4 Toolchain & Mathlib Policy
+
+- Toolchain: leanprover/lean4:v4.33.1 (pinned in lean-toolchain).
+- Mathlib dependency decision: NO Mathlib dependency (pure Lean 4 + self-contained algebraic
+  abstractions in proofs/PanelMNL.lean). Rationale: C01 is already verified in pure Lean 4
+  (~1s build, zero sorry, standard axioms); C05 uses elementary polynomial factors (no Vandermonde
+  determinants) and cleared-denominator integral-domain evaluation; C06 uses elementary Pascal
+  combinatorics; C03 uses induction on T + Markov telescoping. Staying Mathlib-free guarantees
+  fast, deterministic, reproducible Gate 1 CI builds across all agents.
+
