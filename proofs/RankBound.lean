@@ -3,17 +3,20 @@ Claim C06: the closed form of the counting formula `ℓ(Q, T)`, and the rank bou
 
 Part 1 is pure arithmetic about `PanelMNL.ell` and is unconditional.
 
-Part 2 bounds dimensions. The rank lower bound `rank_lower_bound_of_lemmaA` and the bound
-`dim M(Q, T) ≤ ℓ(Q, T)` (`finrank_validMoments_le_ell_of_lemmaA`) are CONDITIONAL: they take the
-statement `LemmaA M y₀` (claim C05) as an explicit hypothesis, which is not proved in this file.
+Part 2 bounds dimensions, over any linearly ordered field. The rank lower bound
+`rank_lower_bound` and the bound `dim M(Q, T) ≤ ℓ(Q, T)` (`finrank_validMoments_le_ell`) assume
+Condition (G), `ConditionG M y₀`. They use the pole-function independence theorem
+`PanelMNL.lemmaA_complement` of claim C05, proved in `GeneralPosition.lean`.
 -/
 import PanelMNL
+import GeneralPosition
 import Mathlib.Algebra.BigOperators.Intervals
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Data.Nat.Choose.Basic
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Algebra.BigOperators.Field
 import Mathlib.Algebra.Order.Field.Basic
+import Mathlib.Data.Real.Basic
 import Mathlib.LinearAlgebra.Dimension.Constructions
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.Tactic.Ring
@@ -159,14 +162,11 @@ set_option autoImplicit false
 
 open Finset
 
-/-! # Part 2: the rank lower bound, conditional on Lemma A
+/-! # Part 2: the rank lower bound under Condition (G) -/
 
-Everything from here on that mentions a dimension takes `LemmaA M y₀` (claim C05) as an explicit
-hypothesis. `LemmaA` is a definition of a proposition; this file does not prove it. -/
+/-! ## Pole functions -/
 
-/-! ## Interface with C05 -/
-
-section Interface
+section Poles
 
 variable {K : Type} [OrderedField K] {Q T : ℕ}
 
@@ -175,58 +175,7 @@ variable {K : Type} [OrderedField K] {Q T : ℕ}
 def poleFn (M : MNLWeights K Q T) (P : LabelledSet Q T) (η : Fin Q → K) : K :=
   listProd (P.poles.map (fun p => η p.2 / evalForm (linForm M p.1 p.2) η))
 
-/-- **Statement of Lemma A (claim C05)** at the model `(M, y₀)`; a definition, NOT proved here.
-    For every finite set `s` of labelled sets with at most `Q - 1` poles each (a list without
-    repetition), and every assignment `N` of linear forms: if
-    `∑_{P ∈ s} u_P(η) N_P(η) / L_1(η) = 0` for all positive `η`, then `N_P` lies in the span of the
-    forms of `P` for each `P ∈ s` that is maximal, i.e. such that no `P' ∈ s` with `N_{P'} ≠ 0`
-    strictly contains `P`. -/
-def LemmaA (M : MNLWeights K Q T) (y₀ : Fin Q) : Prop :=
-  ∀ (hT : 0 < T) (s : List (LabelledSet Q T)), s.Nodup → (∀ P ∈ s, P.poles.length ≤ Q - 1) →
-    ∀ N : LabelledSet Q T → Fin Q → K,
-      (∀ η : Fin Q → K, (∀ l, 0 < η l) →
-        listSum (s.map (fun P =>
-          poleFn M P η * evalForm (N P) η / evalForm (linForm M ⟨0, hT⟩ y₀) η)) = 0) →
-      ∀ P ∈ s,
-        (¬ ∃ P' ∈ s, N P' ≠ (fun _ => 0) ∧ P.poles ⊆ P'.poles ∧ ¬ P'.poles ⊆ P.poles) →
-        InSpan (N P) (P.forms M)
-
-theorem LabelledSet.nodup_poles (P : LabelledSet Q T) : P.poles.Nodup :=
-  P.sorted.imp (fun h he => by subst he; omega)
-
-/-- Lemma A in the form used for counting: if every `N_P` is zero or outside the span of the forms
-    of `P`, then a vanishing sum forces every `N_P` to be zero. -/
-theorem LemmaA.eq_zero {M : MNLWeights K Q T} {y₀ : Fin Q} (hA : LemmaA M y₀) (hT : 0 < T)
-    (s : List (LabelledSet Q T)) (hs : s.Nodup) (hlen : ∀ P ∈ s, P.poles.length ≤ Q - 1)
-    (N : LabelledSet Q T → Fin Q → K)
-    (hN : ∀ P ∈ s, N P = (fun _ => 0) ∨ ¬ InSpan (N P) (P.forms M))
-    (hsum : ∀ η : Fin Q → K, (∀ l, 0 < η l) →
-      listSum (s.map (fun P =>
-        poleFn M P η * evalForm (N P) η / evalForm (linForm M ⟨0, hT⟩ y₀) η)) = 0) :
-    ∀ P ∈ s, N P = (fun _ => 0) := by
-  -- downward induction on the number of poles
-  have key : ∀ d : ℕ, ∀ P ∈ s, Q - P.poles.length ≤ d → N P = (fun _ => 0) := by
-    intro d
-    induction d with
-    | zero =>
-      intro P hP h
-      have := hlen P hP
-      have hQ : 0 < Q := Nat.lt_of_le_of_lt (Nat.zero_le _) y₀.isLt
-      omega
-    | succ d ih =>
-      intro P hP h
-      refine (hN P hP).resolve_right (not_not_intro (hA hT s hs hlen N hsum P hP ?_))
-      rintro ⟨P', hP', hne, hsub, hnsub⟩
-      refine hne (ih P' hP' ?_)
-      have hlt : P.poles.length < P'.poles.length := by
-        by_contra hge
-        exact hnsub ((List.subperm_of_subset (LabelledSet.nodup_poles P) hsub).perm_of_length_le
-          (by omega)).symm.subset
-      have := hlen P' hP'
-      omega
-  exact fun P hP => key _ P hP le_rfl
-
-end Interface
+end Poles
 
 /-! ## Linking Mathlib's ordered fields to `PanelMNL.OrderedField` -/
 
@@ -253,6 +202,34 @@ instance (priority := 50) orderedFieldOfMathlib (K : Type) [Field K] [LinearOrde
   pos_mul := fun _ _ => mul_pos
   pos_div := fun _ _ => div_pos
   pos_ne_zero := fun _ h => ne_of_gt h
+
+/-- The same structure with trichotomy of the sign, as `lemmaA_complement` requires. It extends
+    `orderedFieldOfMathlib K` itself. It is not an instance, so instance search still finds only
+    one `PanelMNL.OrderedField K`. -/
+@[reducible] def totalOrderedFieldOfMathlib (K : Type) [Field K] [LinearOrder K]
+    [IsStrictOrderedRing K] : PanelMNL.TotalOrderedField K where
+  toOrderedField := orderedFieldOfMathlib K
+  pos_or_neg := fun a => by
+    rcases lt_trichotomy a 0 with h | h | h
+    · exact Or.inr (Or.inr (_root_.neg_pos.2 h))
+    · exact Or.inl h
+    · exact Or.inr (Or.inl h)
+
+/-- **Lemma A in complement form (claim C05), over Mathlib's ordered fields.** Under Condition (G),
+    let `s` be a finite set of labelled sets with at most `Q - 1` poles each, and let every `N_P` be
+    zero or outside the span of the forms of `P`. If `∑_{P ∈ s} u_P(η) N_P(η) / L_1(η) = 0` for all
+    positive `η`, then every `N_P` is zero. This is `PanelMNL.lemmaA_complement`. -/
+theorem eq_zero_of_poleSum_eq_zero {K : Type} [Field K] [LinearOrder K] [IsStrictOrderedRing K]
+    {Q T : ℕ} {M : MNLWeights K Q T} {y₀ : Fin Q} (hG : ConditionG M y₀) (hT : 0 < T)
+    (s : List (LabelledSet Q T)) (hs : s.Nodup) (hlen : ∀ P ∈ s, P.poles.length ≤ Q - 1)
+    (N : LabelledSet Q T → Fin Q → K)
+    (hN : ∀ P ∈ s, N P = (fun _ => 0) ∨ ¬ InSpan (N P) (P.forms M))
+    (hsum : ∀ α : FixedEffect K Q,
+      listSum (s.map (fun P =>
+        poleFn M P α.η * evalForm (N P) α.η / evalForm (linForm M ⟨0, hT⟩ y₀) α.η)) = 0) :
+    ∀ P ∈ s, N P = (fun _ => 0) :=
+  @lemmaA_complement K (totalOrderedFieldOfMathlib K) Q T
+    (Nat.lt_of_le_of_lt (Nat.zero_le _) y₀.isLt) hT M y₀ hG s hs hlen N hN hsum
 
 section Bridge
 
@@ -615,10 +592,11 @@ theorem poleMap_mem_span (hT : 0 < T) (M : MNLWeights K Q T) (y₀ : Fin Q) (P :
   exact Submodule.sum_mem _ fun v _ =>
     Submodule.smul_mem _ _ (poleFn_mul_coord_mem_span hT M y₀ P v)
 
-/-- **Rank lower bound (claim C06), conditional on Lemma A (claim C05)**:
-    `dim W ≥ ∑_{k=0}^{Q-1} C(T-1, k) Q^k (Q-k)`. Condition (G) enters only through `LemmaA`. -/
-theorem rank_lower_bound_of_lemmaA (hT : 0 < T) (M : MNLWeights K Q T) (y₀ : Fin Q)
-    (hA : LemmaA M y₀) :
+/-- **Rank lower bound (claim C06)**: under Condition (G) and for `T ≥ 1`,
+    `dim W ≥ ∑_{k=0}^{Q-1} C(T-1, k) Q^k (Q-k)`. Condition (G) enters only through Lemma A
+    (`eq_zero_of_poleSum_eq_zero`). -/
+theorem rank_lower_bound (hT : 0 < T) (M : MNLWeights K Q T) (y₀ : Fin Q)
+    (hG : ConditionG M y₀) :
     ∑ k ∈ range Q, (T - 1).choose k * Q ^ k * (Q - k) ≤
       Module.finrank K (likelihoodSpan M y₀) := by
   classical
@@ -646,7 +624,7 @@ theorem rank_lower_bound_of_lemmaA (hT : 0 < T) (M : MNLWeights K Q T) (y₀ : F
       simp only [N', dif_pos h]
       rw [hg]
     let s : List (LabelledSet Q (n + 1)) := (univ : Finset I).toList.map e
-    have hzero := hA.eq_zero hT s ((Finset.nodup_toList _).map he) (by
+    have hzero := eq_zero_of_poleSum_eq_zero hG hT s ((Finset.nodup_toList _).map he) (by
         intro P hP
         obtain ⟨g, _, rfl⟩ := List.mem_map.1 hP
         have h1 := length_toLabelledSet g.1
@@ -662,8 +640,8 @@ theorem rank_lower_bound_of_lemmaA (hT : 0 < T) (M : MNLWeights K Q T) (y₀ : F
           intro hsp
           exact hz (Submodule.disjoint_def.1 (isCompl_formCompl M (e g)).disjoint _
             (mem_span_of_inSpan hsp) (N g).2)) (by
-        intro η hη
-        have h1 := congrFun (congrArg Subtype.val hN) (⟨η, hη⟩ : FixedEffect K Q)
+        intro α
+        have h1 := congrFun (congrArg Subtype.val hN) α
         rw [listSum_eq, List.map_map, Finset.sum_map_toList]
         simp only [Φ, LinearMap.codRestrict_apply, LinearMap.sum_apply, Finset.sum_apply] at h1
         refine Eq.trans (sum_congr rfl fun g _ => ?_) h1
@@ -732,21 +710,53 @@ theorem finrank_validMoments_add_finrank_span (M : MNLWeights K Q T) (y₀ : Fin
   rw [← h, Nat.add_comm]
   rfl
 
-/-- **Upper bound on the moment space, conditional on Lemma A (claim C05)**: for `Q ≥ 2` and
+/-- **Upper bound on the moment space (claim C06)**: under Condition (G), for `Q ≥ 2` and
     `T ≥ 1`, `dim M(Q, T) ≤ ℓ(Q, T)`. -/
-theorem finrank_validMoments_le_ell_of_lemmaA (hQ : 2 ≤ Q) (hT : 0 < T) (M : MNLWeights K Q T)
-    (y₀ : Fin Q) (hA : LemmaA M y₀) :
+theorem finrank_validMoments_le_ell (hQ : 2 ≤ Q) (hT : 0 < T) (M : MNLWeights K Q T)
+    (y₀ : Fin Q) (hG : ConditionG M y₀) :
     Module.finrank K (validMoments M y₀) ≤ ell Q T := by
-  have h1 := rank_lower_bound_of_lemmaA hT M y₀ hA
+  have h1 := rank_lower_bound hT M y₀ hG
   have h2 := finrank_validMoments_add_finrank_span M y₀
   have h3 := ell_add_closedSum Q T hQ hT
   omega
 
 end Rank
 
+/-! ## Checks: the results apply to `ℝ`, and Condition (G) can be met there -/
+
+section Checks
+
+variable {Q T : ℕ}
+
+example (hT : 0 < T) (M : MNLWeights ℝ Q T) (y₀ : Fin Q) (hG : ConditionG M y₀) :
+    ∑ k ∈ range Q, (T - 1).choose k * Q ^ k * (Q - k) ≤ Module.finrank ℝ (likelihoodSpan M y₀) :=
+  rank_lower_bound hT M y₀ hG
+
+example (hQ : 2 ≤ Q) (hT : 0 < T) (M : MNLWeights ℝ Q T) (y₀ : Fin Q) (hG : ConditionG M y₀) :
+    Module.finrank ℝ (validMoments M y₀) ≤ ell Q T :=
+  finrank_validMoments_le_ell hQ hT M y₀ hG
+
+/-- Condition (G) holds over `ℝ` for the explicit weights of `GeneralPosition.lean`, for every
+    `Q ≥ 2`, `T ≥ 1` and initial choice, so the hypotheses of both theorems can be met. -/
+theorem exists_conditionG_real (hQ : 2 ≤ Q) (hT : 0 < T) (y₀ : Fin Q) :
+    ∃ M : MNLWeights ℝ Q T, ConditionG M y₀ :=
+  ⟨witnessWeights ℝ Q T, witness_satisfies_ConditionG ℝ Q T hQ hT y₀⟩
+
+/-- Both bounds, with no hypothesis left, at the explicit weights over `ℝ`. -/
+theorem bounds_witness_real (hQ : 2 ≤ Q) (hT : 0 < T) (y₀ : Fin Q) :
+    ∑ k ∈ range Q, (T - 1).choose k * Q ^ k * (Q - k) ≤
+        Module.finrank ℝ (likelihoodSpan (witnessWeights ℝ Q T) y₀) ∧
+      Module.finrank ℝ (validMoments (witnessWeights ℝ Q T) y₀) ≤ ell Q T :=
+  have hG := witness_satisfies_ConditionG ℝ Q T hQ hT y₀
+  ⟨rank_lower_bound hT _ y₀ hG, finrank_validMoments_le_ell hQ hT _ y₀ hG⟩
+
+end Checks
+
 end PanelMNL.RankBound
 
 #print axioms PanelMNL.RankBound.poleFn_mul_coord_mem_span
-#print axioms PanelMNL.RankBound.rank_lower_bound_of_lemmaA
+#print axioms PanelMNL.RankBound.rank_lower_bound
 #print axioms PanelMNL.RankBound.finrank_validMoments_add_finrank_span
-#print axioms PanelMNL.RankBound.finrank_validMoments_le_ell_of_lemmaA
+#print axioms PanelMNL.RankBound.finrank_validMoments_le_ell
+#print axioms PanelMNL.RankBound.exists_conditionG_real
+#print axioms PanelMNL.RankBound.bounds_witness_real
