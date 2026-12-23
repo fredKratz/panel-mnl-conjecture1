@@ -2,10 +2,32 @@ name = "panel_multinomial_logit"
 version = "0.1.0"
 defaultTargets = ["Proofs", "PanelMNL"]
 
+[[require]]
+name = "mathlib"
+scope = "leanprover-community"
+rev = "v4.33.1"
+
 [[lean_lib]]
 name = "Proofs"
 srcDir = "proofs"
 
 [[lean_lib]]
 name = "PanelMNL"
+srcDir = "proofs"
+
+# Planned claim files (C05, C06, C03, C04). Not default targets: a file is built once Proofs.lean imports it.
+[[lean_lib]]
+name = "GeneralPosition"
+srcDir = "proofs"
+
+[[lean_lib]]
+name = "RankBound"
+srcDir = "proofs"
+
+[[lean_lib]]
+name = "LinearIndependence"
+srcDir = "proofs"
+
+[[lean_lib]]
+name = "Completeness"
 srcDir = "proofs"

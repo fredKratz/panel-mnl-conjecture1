@@ -150,10 +150,11 @@ Conjecture 1 (Two-part Formal Target):
 ## 7. Lean 4 Toolchain & Mathlib Policy
 
 - Toolchain: leanprover/lean4:v4.33.1 (pinned in lean-toolchain).
-- Mathlib dependency decision: NO Mathlib dependency (pure Lean 4 + self-contained algebraic
-  abstractions in proofs/PanelMNL.lean). Rationale: C01 is already verified in pure Lean 4
-  (~1s build, zero sorry, standard axioms); C05 uses elementary polynomial factors (no Vandermonde
-  determinants) and cleared-denominator integral-domain evaluation; C06 uses elementary Pascal
-  combinatorics; C03 uses induction on T + Markov telescoping. Staying Mathlib-free guarantees
-  fast, deterministic, reproducible Gate 1 CI builds across all agents.
-
+- Mathlib dependency decision (human decision, 2026-12-23; replaces the earlier no-Mathlib rule):
+  Mathlib v4.33.1 is a dependency, pinned in lakefile.toml and lake-manifest.json. Proofs of C03-C06
+  may import any Mathlib module they need. Rationale: these claims need spans, finite dimension
+  and polynomial identities, which Mathlib already provides.
+- proofs/PanelMNL.lean (C01) stays free of Mathlib imports. A later file that uses Mathlib's field
+  classes must link them explicitly to PanelMNL's own OrderedField class and prove that link.
+- Allowed axioms are unchanged: propext, Classical.choice, Quot.sound. No sorry, no native_decide.
+- No mathematical statement in sections 1-6 changes with this policy.
