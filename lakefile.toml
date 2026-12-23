@@ -15,7 +15,8 @@ srcDir = "proofs"
 name = "PanelMNL"
 srcDir = "proofs"
 
-# Planned claim files (C05, C06, C03, C04, and C05 genericity). Not default targets: a file is built once Proofs.lean imports it.
+# Claim files (C05, C06, C03, C04, C02), the genericity theorem, and Statement (plain Mathlib restatement of the
+# final theorem). Not default targets themselves: a file is built once Proofs.lean imports it.
 [[lean_lib]]
 name = "GeneralPosition"
 srcDir = "proofs"
@@ -38,4 +39,8 @@ srcDir = "proofs"
 
 [[lean_lib]]
 name = "Genericity"
+srcDir = "proofs"
+
+[[lean_lib]]
+name = "Statement"
 srcDir = "proofs"
