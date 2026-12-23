@@ -1,0 +1,420 @@
+{
+ "packages": {
+  "mathlib": "0df444a360eaa60ab8c11dca51a86af692955474",
+  "plausible": "b7eb3304aeae834b12dda98993a37f6a41f6f0bb",
+  "LeanSearchClient": "5f4d51b81cbd3f6b32b156bfad9056621a040404",
+  "importGraph": "16f02aa7642864af59f1ff0e384a015994db9118",
+  "proofwidgets": "4be2e3d5087eeb272cf5a8853b8f9dd025ef5957",
+  "aesop": "3448c0bcc5ce01b2d1546e483ec3620e32df3d0e",
+  "Qq": "92c15be17b7caf78c2ad767ec40f89052d908d81",
+  "batteries": "4488d40d070b9700d4d5a6aa342f0d40c31b2a2d",
+  "Cli": "6130a47896ce867c6a4a55373441e59e565bad0f"
+ },
+ "headlines": {
+  "PanelMNL.theorem_MainTheorem": "c5182716b2890f413ce664af3ac5279d",
+  "PanelMNL.length_momentFamily": "50a41a4760952da87f1f38ffd28e486d",
+  "PanelMNL.momentFamily_valid": "87d946a89fbc71d70d68d33708eba41c",
+  "PanelMNL.witness_satisfies_ConditionG": "c807d1053229c2566d69a088cd62676b",
+  "PanelMNL.RankBound.ell_closed_form": "26f0c050218c77f6f90d31920c056c2d",
+  "PanelMNL.RankBound.finrank_validMoments_le_ell": "ad3f47c0ad848b6a7a78028609b59935",
+  "PanelMNL.LinearIndependence.momentFamily_linearlyIndependent": "a6631f85429691016e404c294fd08d02",
+  "PanelMNL.CaseT3.conjecture1At_T3": "c5e1aa7f8c7ca929148e102de88acad6",
+  "PanelMNL.Genericity.exists_param": "ce17c8a040a40f160bb1a65b413b1e23",
+  "PanelMNL.Genericity.ae_conditionG": "9d09986511028807a3f87275d899a460",
+  "PanelMNL.Genericity.volume_not_conditionG": "4c2302c14a217e42ce12e5a0189a61fb",
+  "PanelMNL.Completeness.momentFamily_spansValidMoments": "8a8d599bd27b7e17abb0b159f79840d4",
+  "PanelMNL.Completeness.finrank_validMoments_eq_ell": "7ba067ad713372be616f9b9b9bf3d858",
+  "PanelMNL.Completeness.conjecture1": "1402a5bed9e23554630c151fe14980cb",
+  "PanelMNL.Completeness.conjecture1_real": "3c7e23a1dcfc070bba10f76209b91a3d",
+  "PanelMNL.Completeness.basis_witness": "e42010d3ea4db1c3c79117ac4f4edf23",
+  "PanelMNL.Completeness.ae_basis_linSpec": "3b526d01f8a6d7f184de69fbf10f353e",
+  "PanelMNL.Completeness.ae_finrank_validMoments_linSpec": "7eccbb28490a5d035532c7a45e780659",
+  "PanelMNL.Statement.conjecture_counting": "a8f755c7a8077b70750da57c88b2532b"
+ },
+ "definitions": {
+  "PanelMNL.ConditionG": {
+   "text": "7e364b2b20d8edf0ee72fdb6ebd0abcd",
+   "meaning": "7c41f510eaea2c1de3dc4aec6d2b098b"
+  },
+  "PanelMNL.Conjecture1": {
+   "text": "7eb9dbcd6c657ec9c6ec1c85295489cf",
+   "meaning": "d296987ab07b369ac3e750095ec2a78e"
+  },
+  "PanelMNL.Conjecture1At": {
+   "text": "7a5a6703f8651f7277ed3112a9b80176",
+   "meaning": "b149b32cc217759d6a8d252d435cf9e9"
+  },
+  "PanelMNL.CyclicPerm": {
+   "text": "635724462adb014e6e7a6b96c1610d3f",
+   "meaning": "65421d67757f3f105fb3b132f1af2cf0"
+  },
+  "PanelMNL.CyclicPerm.ofGenOrder": {
+   "text": "ca877f9ce6eb39fcd70513ff10fbdcad",
+   "meaning": "6e3cf354883a978252e82058aa805bde"
+  },
+  "PanelMNL.FixedEffect": {
+   "text": "96b49b1329af2db682e2d320da4188c3",
+   "meaning": "88717149b822052c3a6cac17aa3a7f7f"
+  },
+  "PanelMNL.Genericity.Free": {
+   "text": "7e26583001db46c3299dad360905f04f",
+   "meaning": "998e7f1bd69158e85dc4f1fb24d243d3"
+  },
+  "PanelMNL.Genericity.Param": {
+   "text": "a8cb693c59511a1795ae5d6e96963c9c",
+   "meaning": "fd151565086131c533fe527a6e8b092e"
+  },
+  "PanelMNL.Genericity.ParamIdx": {
+   "text": "4b20386f0a1c0b267c41004bd69bf93c",
+   "meaning": "5cdb6a6f82b38ab4d3d0dcb58ed27f79"
+  },
+  "PanelMNL.Genericity.bet": {
+   "text": "4bcdc66eeed1da566540617f35192e89",
+   "meaning": "04223918fbf7b729ec3a05ac19d3a7b7"
+  },
+  "PanelMNL.Genericity.cov": {
+   "text": "d2d5ef727f82510f9bfcb56243f17159",
+   "meaning": "16a5bfd59f698b2133a6e217d9393bef"
+  },
+  "PanelMNL.Genericity.gam": {
+   "text": "1d1424d1fbc44a3a7d56126a06fbb4b1",
+   "meaning": "18a1760778fb1c450d8afd814522db53"
+  },
+  "PanelMNL.Genericity.linSpec": {
+   "text": "8296dab5ac189d4c29b547aeaa228de5",
+   "meaning": "68f4cde5f94321192b6fb323d27642c1"
+  },
+  "PanelMNL.InSpan": {
+   "text": "6e0bc79d320e1f9908c00d47fd46a8e5",
+   "meaning": "c6b52444c6529cb577e5a8af6ba7240b"
+  },
+  "PanelMNL.IsValidMoment": {
+   "text": "00d7b9c001da1028397e5236e40ef61c",
+   "meaning": "b5cac229ea4c09076d3066f2baee3e40"
+  },
+  "PanelMNL.LabelledSet": {
+   "text": "a7050d7390b19cb64eeffe7b96e08ff6",
+   "meaning": "667bbe13370b088c7e8dcbacb4886d26"
+  },
+  "PanelMNL.LabelledSet.forms": {
+   "text": "34a1605eb4753171021118a7379db82a",
+   "meaning": "814219207872a1f6c1e9ba14c91d2881"
+  },
+  "PanelMNL.LinIndep": {
+   "text": "26ccd5dbe5d6ad622f0eab600d0ffaad",
+   "meaning": "efc2253111a4d0bc7de7b26fc69abe2c"
+  },
+  "PanelMNL.LinearlyIndependent": {
+   "text": "1727728fcfde52146f8880194b5246d6",
+   "meaning": "c997e5ec48640e8cd34703df97068437"
+  },
+  "PanelMNL.MNLWeights": {
+   "text": "209560662a2cdab4b8d63d345f2a8651",
+   "meaning": "747891729d12b026e4416bccd04f9bc4"
+  },
+  "PanelMNL.MomentIndex": {
+   "text": "9df9bbeec690c9c6c7bfc23ee012f120",
+   "meaning": "acd03abcbac89304a1182caa3c4cc389"
+  },
+  "PanelMNL.MomentIndex.cyc₁": {
+   "text": "fe1da6e98f123d5cb2b954b2c2335daf",
+   "meaning": "3b08b6d2d421d36c937fe43880be2d7b"
+  },
+  "PanelMNL.MomentIndex.cyc₂": {
+   "text": "3c898d42e5fbe62461df7f08189d53f6",
+   "meaning": "0395473f0b90e89272444922cc97cfbb"
+  },
+  "PanelMNL.MomentIndex.tau₁": {
+   "text": "f500110cded2711048deab6f299a99c3",
+   "meaning": "8787242d7d28f1f8fd9fc0d0f0bbdf64"
+  },
+  "PanelMNL.MomentIndex.tau₂": {
+   "text": "7bf652c9795c8da0554b8ac1db2dcd75",
+   "meaning": "2aef0cd6941af51155a5e81be0b4d2bc"
+  },
+  "PanelMNL.OrderedField": {
+   "text": "59a73ca5905e4db2bd95a82edded3639",
+   "meaning": "81ed1766cf350e538207c550715b69c7"
+  },
+  "PanelMNL.OutcomeSeq": {
+   "text": "ece9e57a06c6ee52b158b166971f0e09",
+   "meaning": "ea96784102ea61e08cb48da20e2e1069"
+  },
+  "PanelMNL.Perm": {
+   "text": "4c0c1d010d20381418a99f1305abe7a4",
+   "meaning": "b65feb355619b12198873a38f0999c36"
+  },
+  "PanelMNL.Perm.comp": {
+   "text": "f0c369d5a446875e22662bd877ee34e5",
+   "meaning": "930b738bc9934c58ed6222588067727d"
+  },
+  "PanelMNL.Perm.iterate": {
+   "text": "4f37bd03632f92c32cb3da485bc36fbf",
+   "meaning": "ad86cb24d732dc9bca1d9be454831953"
+  },
+  "PanelMNL.Perm.symm": {
+   "text": "8d609dff60ed9410ff4bd2a7aacd3144",
+   "meaning": "8ab741d8651fbccd22752a62ea360543"
+  },
+  "PanelMNL.RankBound.orderedFieldOfMathlib": {
+   "text": "525609b0d9ebff754d21eb499ff67b08",
+   "meaning": "e9cd5aa2e9f8ba82a6c26248a8ebabf4"
+  },
+  "PanelMNL.RankBound.validMoments": {
+   "text": "542f2482695b2215d5f00ae3b3dcdfdf",
+   "meaning": "f10a9a2eb5e48740a9797e48a2e2639e"
+  },
+  "PanelMNL.SpansValidMoments": {
+   "text": "f3b077f02b90021a899c5695af2bfd04",
+   "meaning": "9bf2bf350273113092373be4a2be4824"
+  },
+  "PanelMNL.Statement.Index": {
+   "text": "91857d3adad776d0fc123d5a3e128b7e",
+   "meaning": "4342e17b034fd2ce38c4204722b8e089"
+  },
+  "PanelMNL.Statement.Index.rest": {
+   "text": "9b833ce731993b6167c017ddf57e216d",
+   "meaning": "a441432172204b470576a498e5c7f3d8"
+  },
+  "PanelMNL.Statement.Index.σ₁": {
+   "text": "e17394c41638651ddef808562eb892fd",
+   "meaning": "4288916a531bf5e089b592ec1d7f1400"
+  },
+  "PanelMNL.Statement.Index.σ₂": {
+   "text": "8b43f2e926b5b46ba4ffa06460dea3ab",
+   "meaning": "c9a5d5becddc4ade8fdfa743191fc3fa"
+  },
+  "PanelMNL.Statement.IsValid": {
+   "text": "a85c75e65f6622587125053676c66f74",
+   "meaning": "c40caf49deb58c2635be1007861d4d91"
+  },
+  "PanelMNL.Statement.Other": {
+   "text": "07e02482093aa2bc97b377d5d7dd92cc",
+   "meaning": "bfddd4a3d387590677973ce0d5b4cabd"
+  },
+  "PanelMNL.Statement.S": {
+   "text": "acc112d5a6eb44cac3bf9193a20bb23c",
+   "meaning": "1d050c5fde0a15d37bba33c98a4cffda"
+  },
+  "PanelMNL.Statement.before": {
+   "text": "01a30ec224ba4b67b4a3c040e09932a8",
+   "meaning": "396f9f91ed88d87c1ca06b9f15fe3126"
+  },
+  "PanelMNL.Statement.beta": {
+   "text": "0960111e3b0ac9ae9205ec8934cf3a20",
+   "meaning": "ce887867125dc0862b7dc78773eb5c4a"
+  },
+  "PanelMNL.Statement.choiceProb": {
+   "text": "7b48b8147ae16572c46cb25944d45419",
+   "meaning": "ac0057f7e28166dcf28f5e50cc1172b7"
+  },
+  "PanelMNL.Statement.ell": {
+   "text": "a23b24aac606f6e2bd4bf2d69a6fe20f",
+   "meaning": "0e5227862ed1be46a009d07d0e04cd3a"
+  },
+  "PanelMNL.Statement.gamma": {
+   "text": "c1c40c37fd7a44321141227170008d10",
+   "meaning": "aeb6882066babaccea39606f7d163e52"
+  },
+  "PanelMNL.Statement.indexEquiv": {
+   "text": "4dda44a891972f4450b85e8071013965",
+   "meaning": null
+  },
+  "PanelMNL.Statement.jointProb": {
+   "text": "2b4bbaa69795197990545f5705396787",
+   "meaning": "9d7570575c5cc633c488289196bdeea8"
+  },
+  "PanelMNL.Statement.linearSpec": {
+   "text": "56f03a6de347c5baca02424727d77310",
+   "meaning": "3cd60a908f9ea2d43f82cc2e317b3ba1"
+  },
+  "PanelMNL.Statement.moment": {
+   "text": "3a3488b6f92ca2fa3c2272a8fd9038c6",
+   "meaning": "3a5f2ee375b2a50912c167cb3c8010c4"
+  },
+  "PanelMNL.Statement.prev": {
+   "text": "cfe3041573623bcd239e3554e5941fff",
+   "meaning": "9cb50b8a41b1f0279e0ec82255019031"
+  },
+  "PanelMNL.Statement.toMomentIndex": {
+   "text": "674d399aff99a05bdf9d2004e44c930f",
+   "meaning": null
+  },
+  "PanelMNL.Statement.toParam": {
+   "text": "a6fe104ae3925b6a7622f2a7ada924d8",
+   "meaning": null
+  },
+  "PanelMNL.Statement.validMoments": {
+   "text": "688421e72b66cffa733901291833cea3",
+   "meaning": "5d4c6d76c82f2fb6206d0d22a63b4ff1"
+  },
+  "PanelMNL.allMomentIndex": {
+   "text": "dc969a8a2d47958dd925ac38ef2d13c7",
+   "meaning": "31f4237e5a5523482970869eadf12cf2"
+  },
+  "PanelMNL.allSeqs": {
+   "text": "687c19ddc6b256301721e4559f8a2956",
+   "meaning": "6bed51847ec50fcf9e99f03d49ecf783"
+  },
+  "PanelMNL.choose": {
+   "text": "3bb2e12b50f3ea7d735b9093b175dfcb",
+   "meaning": "94c24fc7fcfbc53b0e55de18e1a0fa48"
+  },
+  "PanelMNL.chooseLists": {
+   "text": "e5da52849106fa0986aed1a4447d06cc",
+   "meaning": "4d06c64e26d32f84a6a045ff7da3f333"
+  },
+  "PanelMNL.consSeq": {
+   "text": "e293171be84b76879ae0da025e0cf35d",
+   "meaning": "b0402985b5b3b9d56755d50d5127b220"
+  },
+  "PanelMNL.coordForm": {
+   "text": "ba03da0402ec3338735de4fd3de9f1b0",
+   "meaning": "fce9133338d1b3cc369e21efd27659ea"
+  },
+  "PanelMNL.ell": {
+   "text": "7f1e910b20df2ec8efc3c1d7fadcb741",
+   "meaning": "8d1c7a736b084195ffd0e00653d218c5"
+  },
+  "PanelMNL.finProd": {
+   "text": "4a7910ad917ebddf9b9a7f33380609a7",
+   "meaning": "eb3a57dc337c947176522f25c4e394d1"
+  },
+  "PanelMNL.finSum": {
+   "text": "ecef328720bb549a2e554f5842d7e716",
+   "meaning": "953b342b31c14e98aa9e889b812f42c4"
+  },
+  "PanelMNL.genOrder": {
+   "text": "0464e245edbbd1da6534e548abed77b1",
+   "meaning": "ed1238a0c1a7ed3efc6c949e9b507c25"
+  },
+  "PanelMNL.genOrderList₁": {
+   "text": "13b3829e181180902d6a6dfed896618a",
+   "meaning": "85559cc21c732b41cf71726be19e256c"
+  },
+  "PanelMNL.genOrderList₂": {
+   "text": "0d7477b914bf5e99c1e72561c7c0ed68",
+   "meaning": "e5786a20dd4fb59cf500feb57aa804e7"
+  },
+  "PanelMNL.ind": {
+   "text": "ee93197913502d3140cb92e74cf4df11",
+   "meaning": "28725676fb1195b2b947971fb65c0743"
+  },
+  "PanelMNL.jointProb": {
+   "text": "a8e384c92bd747cf8484ef79c9baf24b",
+   "meaning": "65b90eafd52fddb71e60cf5dfbdc0fb8"
+  },
+  "PanelMNL.lastIdx": {
+   "text": "066cbfa040f26e3acf1ccffa002c21f6",
+   "meaning": "f4c2fb84f2dc97f9f751017d426b1658"
+  },
+  "PanelMNL.linForm": {
+   "text": "93aa87b5fb195e2b0065f729689d8c5c",
+   "meaning": "7255d3b7bc5b8c7c456c8109b87c922f"
+  },
+  "PanelMNL.listProd": {
+   "text": "26cae58c6f8bbe818867b7e6d25690b9",
+   "meaning": "2e78188fee66a8004afbae2d86213776"
+  },
+  "PanelMNL.listSum": {
+   "text": "76fd4a14ae3720b2e1160c0dd86ff13e",
+   "meaning": "cc7abc8e9a3df88777f982ca7ed86966"
+  },
+  "PanelMNL.mainMoment": {
+   "text": "ef1d61eaf0222021937612dac5be48eb",
+   "meaning": "08db3643d922fdf628645714a6bf3f18"
+  },
+  "PanelMNL.mkIndex": {
+   "text": "7c5112444dc02d89aba88268ffdee7f7",
+   "meaning": "dd9dc56a39483c2b6ea6328a2301cd14"
+  },
+  "PanelMNL.momentFamily": {
+   "text": "40aa00b1de0ea43bc12da9be2fd7b0c4",
+   "meaning": "77bca80979857eebc2b896e692f793ba"
+  },
+  "PanelMNL.nextIdx": {
+   "text": "07730a711569a14ea4e32cc413e8744a",
+   "meaning": "b7ac4f89776bbb9bd8eb6e7318febca0"
+  },
+  "PanelMNL.outside": {
+   "text": "bfddab818173049dbbb130347e7c23e6",
+   "meaning": "e0053057eb0f4621b505f8f7cdf3a132"
+  },
+  "PanelMNL.paramMoment": {
+   "text": "517bfaba0c60882906f1e5f5a922ec15",
+   "meaning": "1ef0be8193e02c1b4aa90a88152a795f"
+  },
+  "PanelMNL.periodsFrom": {
+   "text": "8206a08834597a166e796ff9a183a2f0",
+   "meaning": "e9a1821f2d7c24fd7384e1881c650812"
+  },
+  "PanelMNL.permOfList": {
+   "text": "aae6d4d4756710be8a5b779d217fb8ed",
+   "meaning": "e1cda72e0e122383c2cf887feda52ac2"
+  },
+  "PanelMNL.powK": {
+   "text": "38243fe14e9062b49491cf5a9a276cb1",
+   "meaning": "1fe04391890e24246992409c476ac956"
+  },
+  "PanelMNL.predIdx": {
+   "text": "b2925491611f4a66332734c2cb50433b",
+   "meaning": "49c6f71f0f1321d7a5bf052ec2a1e38a"
+  },
+  "PanelMNL.prefixChoiceInd": {
+   "text": "a94b6a609142d1a0a744715cf8e9ab58",
+   "meaning": "990305da62e7c407d49aeb5e1c063b0b"
+  },
+  "PanelMNL.prefixInd": {
+   "text": "5d1d0e7b4dffcf9e90c26449b7dc3867",
+   "meaning": "898316c8d55f3904c82602b2c05e1f7f"
+  },
+  "PanelMNL.prevChoice": {
+   "text": "1442f57e13e3d4029b99f21d4ddcbf3d",
+   "meaning": "e65c13d9410300ae28b96917af0a1fbe"
+  },
+  "PanelMNL.ratioS": {
+   "text": "a45084e72ca4e5107c1adbd89d623781",
+   "meaning": "2ad0ffb31885377a959dc2e0e67dc2c2"
+  },
+  "PanelMNL.remainingIndices": {
+   "text": "6eaf385cd84b60902ba96683630df78e",
+   "meaning": "2efe88201669ea571e9230f1436789be"
+  },
+  "PanelMNL.seqSum": {
+   "text": "b42fbe9e34d64250b5be9ca27bacab4d",
+   "meaning": "21428f6733f384d288e350c7f78e0c61"
+  },
+  "PanelMNL.snocChoice": {
+   "text": "c47c665ab4456f7e554227e00f6c093c",
+   "meaning": "f9fb5044dd4116a3e861a1bc28f453ef"
+  },
+  "PanelMNL.stepDenom": {
+   "text": "b149b4eefcdabdbce51270fc7ecc8c99",
+   "meaning": "65cc638cc7b7c0df7d805a186675dddb"
+  },
+  "PanelMNL.stepProb": {
+   "text": "4b161f4ba714133b31479aabeb1b8fab",
+   "meaning": "72adfbf343a7026017ccba1a068309ff"
+  },
+  "PanelMNL.succPerm": {
+   "text": "ea4552fbda0236de7a1bac95dd3060a3",
+   "meaning": "56206b87e3be8a1ed6880e0e1034b3cc"
+  },
+  "PanelMNL.tChoices": {
+   "text": "9e3022a08d2ae1dbdb92171f6a00a574",
+   "meaning": "58377db502d332254502fd48a171ec89"
+  },
+  "PanelMNL.twoPow": {
+   "text": "4b48be0e58525d0ad6017f27901d1ea5",
+   "meaning": "1f31a8e3e00136a23ba33f91a56acf98"
+  },
+  "PanelMNL.witnessNode": {
+   "text": "a5efe129ba634a5e0eea0138a82f9c80",
+   "meaning": "f843c8fccc1b04b895d47ffe1bf1e675"
+  },
+  "PanelMNL.witnessWeights": {
+   "text": "99b77fd838709d6014aff3260d6cf098",
+   "meaning": "5c11c57fcaaff3359a2fb3b9a9cb7586"
+  }
+ }
+}
