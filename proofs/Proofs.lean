@@ -4,3 +4,6 @@ import GeneralPosition
 import CaseT3
 import RankBound
 import Genericity
+import LinearIndependence
+import Completeness
+import Statement
