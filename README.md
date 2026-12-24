@@ -62,3 +62,7 @@ lake env lean /tmp/show.lean
 | [`vault/`](vault) | The Obsidian working notes for this proof: claims, reviews and discussion |
 
 Commit IDs cited in the PDF and notes are listed in [`vault/COMMITS.md`](vault/COMMITS.md).
+
+## Licence
+
+[Apache License 2.0](LICENSE). It covers the contents of this repository, not the paper by Dano, Honoré and Weidner, which belongs to its authors.
