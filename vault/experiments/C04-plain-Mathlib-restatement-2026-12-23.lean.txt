@@ -1,0 +1,97 @@
+import Completeness
+open PanelMNL PanelMNL.RankBound MeasureTheory PanelMNL.Genericity
+set_option pp.fieldNotation false
+#check @Completeness.ae_basis_linSpec
+#check @Completeness.conjecture1
+#check @Completeness.conjecture1_real
+#check @Completeness.basis_witness
+#check @Completeness.finrank_validMoments_eq_ell
+#print axioms Completeness.ae_basis_linSpec
+#print axioms Completeness.conjecture1
+#print axioms Completeness.basis_witness
+#print axioms Completeness.finrank_validMoments_eq_ell
+#print axioms Completeness.ae_finrank_validMoments_linSpec
+
+-- restatement in plain Mathlib terms
+noncomputable def W {d Q T : ℕ} (θ : Param d Q T) (t : Fin T) (r l : Fin Q) : ℝ :=
+  Real.exp (gam θ r l + ∑ k, cov θ t k * bet θ r k)
+def prev {Q T : ℕ} (y0 : Fin Q) (y : Fin T → Fin Q) (t : Fin T) : Fin Q :=
+  if h : t.val = 0 then y0 else y ⟨t.val - 1, by omega⟩
+noncomputable def prob {d Q T : ℕ} (θ : Param d Q T) (y0 : Fin Q) (a : Fin Q → ℝ) (y : Fin T → Fin Q) : ℝ :=
+  ∏ t, Real.exp (gam θ (y t) (prev y0 y t) + ∑ k, cov θ t k * bet θ (y t) k + a (y t)) /
+    ∑ r, Real.exp (gam θ r (prev y0 y t) + ∑ k, cov θ t k * bet θ r k + a r)
+
+theorem finSum' {n} (f : Fin n → ℝ) : finSum f = ∑ i, f i := by
+  unfold finSum; rw [listSum_eq]; simp [List.sum_ofFn, ← List.ofFn_eq_map]
+theorem finProd' {n} (f : Fin n → ℝ) : finProd f = ∏ i, f i := by
+  have : ∀ l : List ℝ, listProd l = l.prod := by
+    intro l; induction l with
+    | nil => rfl
+    | cons a l ih => rw [List.prod_cons, ← ih]; rfl
+  unfold finProd; rw [this]; simp [List.prod_ofFn, ← List.ofFn_eq_map]
+theorem seqSum' {Q T} (f : OutcomeSeq Q T → ℝ) : seqSum f = ∑ y, f y := by
+  unfold seqSum; rw [listSum_eq, ← List.sum_toFinset _ (nodup_allSeqs Q T)]
+  congr 1; ext y; simp [mem_allSeqs]
+
+theorem valid_iff {d Q T} (θ : Param d Q T) (y0 : Fin Q) (m : (Fin T → Fin Q) → ℝ) :
+    IsValidMoment (linSpec θ) y0 m ↔ ∀ a : Fin Q → ℝ, ∑ y, m y * prob θ y0 a y = 0 := by
+  have key : ∀ α : FixedEffect ℝ Q, ∀ a : Fin Q → ℝ, (∀ q, α.η q = Real.exp (a q)) →
+      ∀ y, jointProb (linSpec θ) y0 α y = prob θ y0 a y := by
+    intro α a h y
+    unfold jointProb prob
+    rw [finProd']
+    refine Finset.prod_congr rfl fun t _ => ?_
+    unfold stepProb stepDenom
+    rw [finSum']
+    simp only [h, Real.exp_add]
+    simp only [linSpec, Real.exp_add]
+    rfl
+  constructor
+  · intro h a
+    have := h ⟨fun q => Real.exp (a q), fun q => Real.exp_pos _⟩
+    rw [seqSum'] at this
+    rw [← this]
+    exact Finset.sum_congr rfl fun y _ => by rw [key _ a (fun _ => rfl)]
+  · intro h α
+    rw [seqSum', ← h (fun q => Real.log (α.η q))]
+    exact Finset.sum_congr rfl fun y _ => by
+      rw [key α _ (fun q => (Real.exp_log (α.η_pos q)).symm)]
+
+theorem plain {d Q T : ℕ} (hQ : 2 ≤ Q) (hT : 3 ≤ T) (hd : 1 ≤ d) :
+    ∀ᵐ θ : Param d Q T, ∀ y0 : Fin Q,
+      LinearIndependent ℝ (fun i : MomentIndex Q T => paramMoment (linSpec θ) y0 i) ∧
+      ∀ m : (Fin T → Fin Q) → ℝ, (∀ a : Fin Q → ℝ, ∑ y, m y * prob θ y0 a y = 0) ↔
+        m ∈ Submodule.span ℝ (Set.range fun i : MomentIndex Q T => paramMoment (linSpec θ) y0 i) := by
+  filter_upwards [ae_conditionG (K := d) (T := T) hQ (by omega) hd] with θ hθ y0
+  have h1 := Completeness.linearIndependent_of_list
+    (LinearIndependence.momentFamily_linearlyIndependent hQ hT (linSpec θ) y0 (hθ y0))
+  have hs := Completeness.span_momentFamily hQ hT (linSpec θ) y0 (hθ y0)
+  have hr : (Set.range fun j : Fin (momentFamily (linSpec θ) y0).length =>
+      (momentFamily (linSpec θ) y0)[j.val]) = Set.range (fun i : MomentIndex Q T => paramMoment (linSpec θ) y0 i) := by
+    ext f
+    rw [Set.mem_range, Set.mem_range, ← mem_momentFamily, List.mem_iff_getElem]
+    exact ⟨fun ⟨j, h⟩ => ⟨j, j.isLt, h⟩, fun ⟨j, hj, h⟩ => ⟨⟨j, hj⟩, h⟩⟩
+  constructor
+  · -- injective reindexing by position in the enumeration
+    classical
+    have hx : ∀ i : MomentIndex Q T, ∃ j : Fin (momentFamily (linSpec θ) y0).length,
+        ∃ h : j.val < (allMomentIndex Q T).length, (allMomentIndex Q T)[j.val] = i := by
+      intro i
+      obtain ⟨n, hn, e⟩ := List.mem_iff_getElem.1 (mem_allMomentIndex i)
+      exact ⟨⟨n, by simpa [momentFamily] using hn⟩, hn, e⟩
+    choose g hg1 hg2 using hx
+    have hinj : Function.Injective g := fun a b h => by
+      rw [← hg2 a, ← hg2 b]; simp only [h]
+    have := h1.comp g hinj
+    have e : ((fun j : Fin (momentFamily (linSpec θ) y0).length => (momentFamily (linSpec θ) y0)[j.val]) ∘ g)
+        = fun i : MomentIndex Q T => paramMoment (linSpec θ) y0 i := by
+      funext i
+      simp only [Function.comp, momentFamily, List.getElem_map, hg2]
+    rw [e] at this
+    exact this
+  · intro m
+    rw [← hr, hs, mem_validMoments, valid_iff]
+#print axioms plain
+
+#check @plain
+#check @valid_iff
