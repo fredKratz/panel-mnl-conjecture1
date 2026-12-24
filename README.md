@@ -4,7 +4,7 @@
 
 A proof, formalized in Lean 4 with Mathlib, of Conjecture 1 in Kevin Dano, Bo E. Honoré and Martin Weidner, "Dynamic Panel Multinomial Logit Models" ([arXiv:2610.17104](https://arxiv.org/abs/2610.17104)), for the paper's linear specification with at least one covariate.
 
-**Read the proof: [PDF, 6 pages](paper/conjecture1-proof-note.pdf)**
+**Read the proof:** [PDF, 6 pages](paper/conjecture1-proof-note.pdf), or [`PROOF.md`](PROOF.md), the same text with links from each step to the Lean code that proves it.
 
 ## Core idea
 
@@ -55,9 +55,10 @@ lake env lean /tmp/show.lean
 
 | Path | What it is |
 | --- | --- |
+| [`PROOF.md`](PROOF.md) | The proof, with each step linked to its Lean code |
 | [`paper/`](paper) | The proof as a PDF |
 | [`proofs/`](proofs) | The Lean proof |
 | [`ci/`](ci) | The checker, its tests, and the pinned statement and definitions |
 | [`vault/`](vault) | The Obsidian working notes for this proof: claims, reviews and discussion |
 
-Section 9 of the PDF maps each lemma to its Lean name. Commit IDs cited in the PDF and notes are listed in [`vault/COMMITS.md`](vault/COMMITS.md).
+Commit IDs cited in the PDF and notes are listed in [`vault/COMMITS.md`](vault/COMMITS.md).
