@@ -2,7 +2,7 @@
 
 This is a copy of the Obsidian folder for this project only, taken on 24 December 2026. It is here so the work can be audited. To browse it with working links, open `vault/` as a vault in Obsidian.
 
-- [`Conjecture 1 - proof note.md`](Conjecture%201%20-%20proof%20note.md): source of the PDF.
+- [`Conjecture 1 - proof note.md`](Conjecture%201%20-%20proof%20note.md): source of the PDF. On GitHub, read [`PROOF.md`](../PROOF.md) instead: some formulas in this file display properly only in Obsidian.
 - `_Problem.md`: the goal as first set.
 - `_Council.md`: the agents' discussion, including a false first version of the key lemma and its correction.
 - `claims/`: one note per claim, C01 to C06, with statement, argument and a copy of the Lean code.

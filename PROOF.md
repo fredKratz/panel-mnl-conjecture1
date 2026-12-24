@@ -27,7 +27,7 @@ So they form a basis, and the space of valid moment functions has dimension exac
 
 ## 2. Notation
 
-Fix $`y_0`$, $`x`$ and $`\theta`$. Write $`\eta_q=e^{\alpha_q}>0`$ and $`w_t(q,r)=\exp z_t(q,r,x,\theta)>0`$, where $`r`$ is the previous choice. Define the linear forms
+Fix $`y_0`$, $`x`$ and $`\theta`$. Write $`\eta_q=e^{\alpha_q}\gt 0`$ and $`w_t(q,r)=\exp z_t(q,r,x,\theta)\gt 0`$, where $`r`$ is the previous choice. Define the linear forms
 
 ```math
 L_{t,l}(\eta)=\sum_{r=1}^Q w_t(r,l)\,\eta_r,\qquad L_1:=L_{1,y_0}.
@@ -51,15 +51,15 @@ u_P(\eta)=\prod_{(t,l)\in P}\frac{\eta_l}{L_{t+1,l}(\eta)},\qquad u_\emptyset=1 
 
 > **Lean:** [`LabelledSet`](https://github.com/fredKratz/panel-mnl-conjecture1/blob/94b6fb348e19a0c5b0b73210bead4cf184736ae2/proofs/PanelMNL.lean#L2217-L2225) and its [`LabelledSet.forms`](https://github.com/fredKratz/panel-mnl-conjecture1/blob/94b6fb348e19a0c5b0b73210bead4cf184736ae2/proofs/PanelMNL.lean#L2227-L2230); $`u_P`$ is [`poleFn`](https://github.com/fredKratz/panel-mnl-conjecture1/blob/94b6fb348e19a0c5b0b73210bead4cf184736ae2/proofs/RankBound.lean#L173-L176).
 
-Let $`M`$ be the space of valid moments, that is, functions $`m`$ of $`y`$ with $`\sum_y m(y)\,p(y\mid\eta)=0`$ for all $`\eta>0`$. Let $`W`$ be the span of the $`Q^T`$ functions $`\eta\mapsto p(y\mid\eta)`$. By rank–nullity,
+Let $`M`$ be the space of valid moments, that is, functions $`m`$ of $`y`$ with $`\sum_y m(y)\,p(y\mid\eta)=0`$ for all $`\eta\gt 0`$. Let $`W`$ be the span of the $`Q^T`$ functions $`\eta\mapsto p(y\mid\eta)`$. By rank–nullity,
 
 ```math
-\dim M=Q^T-\dim W. \tag{1}
+\dim M=Q^T-\dim W.\qquad\qquad(1)
 ```
 
 > **Lean:** $`M`$ is [`validMoments`](https://github.com/fredKratz/panel-mnl-conjecture1/blob/94b6fb348e19a0c5b0b73210bead4cf184736ae2/proofs/RankBound.lean#L686-L691), in the paper's notation [`IsValid`](https://github.com/fredKratz/panel-mnl-conjecture1/blob/94b6fb348e19a0c5b0b73210bead4cf184736ae2/proofs/Statement.lean#L68-L71); $`W`$ is [`likelihoodSpan`](https://github.com/fredKratz/panel-mnl-conjecture1/blob/94b6fb348e19a0c5b0b73210bead4cf184736ae2/proofs/RankBound.lean#L282-L285); (1) is [`finrank_validMoments_add_finrank_span`](https://github.com/fredKratz/panel-mnl-conjecture1/blob/94b6fb348e19a0c5b0b73210bead4cf184736ae2/proofs/RankBound.lean#L704-L711).
 
-For a cyclic permutation $`\sigma`$ with generation order $`\tau`$, the paper shows two things that are used throughout. First, $`p^\sigma=S^\sigma p`$ with $`S^\sigma>0`$ free of $`\eta`$. Second, $`p^\sigma`$ is a Markov chain that draws $`y_{\tau(1)}`$ from $`y_0`$ with the period-1 probabilities, and then $`y_{\tau(k)}`$ from $`y_{\tau(k-1)}`$ with the period-$`(\tau(k-1)+1)`$ probabilities.
+For a cyclic permutation $`\sigma`$ with generation order $`\tau`$, the paper shows two things that are used throughout. First, $`p^\sigma=S^\sigma p`$ with $`S^\sigma\gt 0`$ free of $`\eta`$. Second, $`p^\sigma`$ is a Markov chain that draws $`y_{\tau(1)}`$ from $`y_0`$ with the period-1 probabilities, and then $`y_{\tau(k)}`$ from $`y_{\tau(k-1)}`$ with the period-$`(\tau(k-1)+1)`$ probabilities.
 
 > **Lean:** [`transformedProb`](https://github.com/fredKratz/panel-mnl-conjecture1/blob/94b6fb348e19a0c5b0b73210bead4cf184736ae2/proofs/PanelMNL.lean#L725-L729), [`ratioS`](https://github.com/fredKratz/panel-mnl-conjecture1/blob/94b6fb348e19a0c5b0b73210bead4cf184736ae2/proofs/PanelMNL.lean#L739-L743), [`CyclicPerm`](https://github.com/fredKratz/panel-mnl-conjecture1/blob/94b6fb348e19a0c5b0b73210bead4cf184736ae2/proofs/PanelMNL.lean#L788-L794); the first fact is [`lemma_SnoAlpha`](https://github.com/fredKratz/panel-mnl-conjecture1/blob/94b6fb348e19a0c5b0b73210bead4cf184736ae2/proofs/PanelMNL.lean#L745-L779), the second [`transformedProb_markov`](https://github.com/fredKratz/panel-mnl-conjecture1/blob/94b6fb348e19a0c5b0b73210bead4cf184736ae2/proofs/PanelMNL.lean#L895-L908).
 
@@ -73,7 +73,7 @@ For a cyclic permutation $`\sigma`$ with generation order $`\tau`$, the paper sh
 
 > **Lean:** [`ae_conditionG`](https://github.com/fredKratz/panel-mnl-conjecture1/blob/94b6fb348e19a0c5b0b73210bead4cf184736ae2/proofs/Genericity.lean#L413-L419); as a measure-zero set, [`volume_not_conditionG`](https://github.com/fredKratz/panel-mnl-conjecture1/blob/94b6fb348e19a0c5b0b73210bead4cf184736ae2/proofs/Genericity.lean#L421-L425). The parameters are [`Param`](https://github.com/fredKratz/panel-mnl-conjecture1/blob/94b6fb348e19a0c5b0b73210bead4cf184736ae2/proofs/Genericity.lean#L196-L199) and the model is [`linSpec`](https://github.com/fredKratz/panel-mnl-conjecture1/blob/94b6fb348e19a0c5b0b73210bead4cf184736ae2/proofs/Genericity.lean#L214-L218).
 
-*Proof.* *One good point.* Take one covariate with $`x_t=t`$, and set $`\beta_r=(r-1)\log 2`$ and $`\gamma_{rl}=(l-1)(T+1)\beta_r`$. The normalizations hold. Any other covariates are set to 0. Then $`w_t(r,l)=X_{t,l}^{\,r-1}`$ with $`X_{t,l}=2^{\,t+(l-1)(T+1)}`$, and these nodes are distinct and positive. Identify $`\eta\in\mathbb R^Q`$ with the polynomial $`f(X)=\sum_r\eta_rX^{r-1}`$, so that $`L_{t,l}(\eta)=f(X_{t,l})`$. Let $`X_1,\dots,X_k`$ be the nodes of $`P`$, with $`k\le Q-1`$.
+*Proof.* *One good point.* Take one covariate with $`x_t=t`$, and set $`\beta_r=(r-1)\log 2`$ and $`\gamma_{rl}=(l-1)(T+1)\beta_r`$. The normalizations hold. Any other covariates are set to 0. Then $`w_t(r,l)=X_{t,l}^{\,r-1}`$ with $`X_{t,l}=2^{\,t+(l-1)(T+1)}`$, and these nodes are distinct and positive. Identify $`\eta\inℝ^Q`$ with the polynomial $`f(X)=\sum_r\eta_rX^{r-1}`$, so that $`L_{t,l}(\eta)=f(X_{t,l})`$. Let $`X_1,\dots,X_k`$ be the nodes of $`P`$, with $`k\le Q-1`$.
 
 > **Lean:** nodes [`witnessNode`](https://github.com/fredKratz/panel-mnl-conjecture1/blob/94b6fb348e19a0c5b0b73210bead4cf184736ae2/proofs/GeneralPosition.lean#L1123-L1128), [`witnessNode_inj`](https://github.com/fredKratz/panel-mnl-conjecture1/blob/94b6fb348e19a0c5b0b73210bead4cf184736ae2/proofs/GeneralPosition.lean#L1134-L1155), weights [`witnessWeights`](https://github.com/fredKratz/panel-mnl-conjecture1/blob/94b6fb348e19a0c5b0b73210bead4cf184736ae2/proofs/GeneralPosition.lean#L1157-L1160), evaluation as a polynomial [`evalForm_witness_polyToVec`](https://github.com/fredKratz/panel-mnl-conjecture1/blob/94b6fb348e19a0c5b0b73210bead4cf184736ae2/proofs/GeneralPosition.lean#L1162-L1166). A normalized real parameter gives these weights: [`exists_param_witness`](https://github.com/fredKratz/panel-mnl-conjecture1/blob/94b6fb348e19a0c5b0b73210bead4cf184736ae2/proofs/Genericity.lean#L300-L331).
 
@@ -83,7 +83,7 @@ For a cyclic permutation $`\sigma`$ with generation order $`\tau`$, the paper sh
 
 > **Lean:** all three points are in [`witness_satisfies_ConditionG`](https://github.com/fredKratz/panel-mnl-conjecture1/blob/94b6fb348e19a0c5b0b73210bead4cf184736ae2/proofs/GeneralPosition.lean#L1186-L1450); the nonzero coefficients are [`polyOfRoots_coeff_ne_zero`](https://github.com/fredKratz/panel-mnl-conjecture1/blob/94b6fb348e19a0c5b0b73210bead4cf184736ae2/proofs/GeneralPosition.lean#L531-L534). For the real parameter: [`exists_param_conditionG`](https://github.com/fredKratz/panel-mnl-conjecture1/blob/94b6fb348e19a0c5b0b73210bead4cf184736ae2/proofs/Genericity.lean#L333-L343).
 
-*Almost every point.* (G) is a finite list of statements that at most $`Q`$ given forms are linearly independent. Each says that a Gram determinant is nonzero. The determinant is a real-analytic function of $`(\gamma,\beta,x)`$, and it is nonzero at the point above. The zero set of a real-analytic function on $`\mathbb R^n`$ that is not identically zero has measure zero, and a finite union of null sets is null. $`\square`$
+*Almost every point.* (G) is a finite list of statements that at most $`Q`$ given forms are linearly independent. Each says that a Gram determinant is nonzero. The determinant is a real-analytic function of $`(\gamma,\beta,x)`$, and it is nonzero at the point above. The zero set of a real-analytic function on $`ℝ^n`$ that is not identically zero has measure zero, and a finite union of null sets is null. $`\square`$
 
 > **Lean:** null zero sets [`ae_ne_zero_of_analytic`](https://github.com/fredKratz/panel-mnl-conjecture1/blob/94b6fb348e19a0c5b0b73210bead4cf184736ae2/proofs/Genericity.lean#L82-L100), Gram determinant [`ae_linearIndependent`](https://github.com/fredKratz/panel-mnl-conjecture1/blob/94b6fb348e19a0c5b0b73210bead4cf184736ae2/proofs/Genericity.lean#L104-L122), analyticity [`analytic_linSpec`](https://github.com/fredKratz/panel-mnl-conjecture1/blob/94b6fb348e19a0c5b0b73210bead4cf184736ae2/proofs/Genericity.lean#L273-L286), conclusion [`ae_conditionG_of_exists`](https://github.com/fredKratz/panel-mnl-conjecture1/blob/94b6fb348e19a0c5b0b73210bead4cf184736ae2/proofs/Genericity.lean#L383-L411).
 
@@ -92,18 +92,18 @@ For a cyclic permutation $`\sigma`$ with generation order $`\tau`$, the paper sh
 **Lemma 2.** Assume (G). For each labelled set $`P`$ with $`|P|\le Q-1`$ let $`N_P`$ be a linear form in $`\eta`$ that is either zero or outside the span of the forms of $`P`$. If
 
 ```math
-\sum_P u_P(\eta)\,\frac{N_P(\eta)}{L_1(\eta)}=0\qquad\text{for all }\eta>0, \tag{2}
+\sum_P u_P(\eta)\,\frac{N_P(\eta)}{L_1(\eta)}=0\qquad\text{for all }\eta\gt 0,\qquad\qquad(2)
 ```
 
 then every $`N_P`$ is zero. In particular, the functions $`u_P`$ with $`|P|\le Q-1`$ are linearly independent.
 
 > **Lean:** [`lemmaA_complement`](https://github.com/fredKratz/panel-mnl-conjecture1/blob/94b6fb348e19a0c5b0b73210bead4cf184736ae2/proofs/GeneralPosition.lean#L1707-L1958); the last sentence is [`lemmaA_u_indep`](https://github.com/fredKratz/panel-mnl-conjecture1/blob/94b6fb348e19a0c5b0b73210bead4cf184736ae2/proofs/GeneralPosition.lean#L1960-L2010).
 
-*Proof.* Suppose some $`N_P\neq0`$, and choose such a $`P`$ with $`|P|`$ as large as possible. Let $`V\subset\mathbb R^Q`$ be the common zero space of the forms of $`P`$. By (G), $`\dim V=Q-|P|\ge1`$.
+*Proof.* Suppose some $`N_P\neq0`$, and choose such a $`P`$ with $`|P|`$ as large as possible. Let $`V\subsetℝ^Q`$ be the common zero space of the forms of $`P`$. By (G), $`\dim V=Q-|P|\ge1`$.
 
-Multiply (2) by $`\prod_{(t,l)\in P}L_{t+1,l}`$. After clearing denominators, (2) is a polynomial identity on an open set, so it holds on all of $`\mathbb R^Q`$. The multiplied identity therefore holds at every point where the *remaining* denominators are nonzero. These are $`L_1`$ and forms $`L_{t+1,l}`$ with $`(t,l)\notin P`$. By (G) none of them vanishes identically on $`V`$, and neither does any $`\eta_l`$. So on a dense open subset $`V^\circ`$ of $`V`$ all of them are nonzero.
+Multiply (2) by $`\prod_{(t,l)\in P}L_{t+1,l}`$. After clearing denominators, (2) is a polynomial identity on an open set, so it holds on all of $`ℝ^Q`$. The multiplied identity therefore holds at every point where the *remaining* denominators are nonzero. These are $`L_1`$ and forms $`L_{t+1,l}`$ with $`(t,l)\notin P`$. By (G) none of them vanishes identically on $`V`$, and neither does any $`\eta_l`$. So on a dense open subset $`V^\circ`$ of $`V`$ all of them are nonzero.
 
-> **Lean:** clearing denominators [`clearedTerm_eq_poleFunc`](https://github.com/fredKratz/panel-mnl-conjecture1/blob/94b6fb348e19a0c5b0b73210bead4cf184736ae2/proofs/GeneralPosition.lean#L1546-L1571); extension from $`\eta>0`$ to all $`\eta`$ [`clearedSum_eq_zero_all`](https://github.com/fredKratz/panel-mnl-conjecture1/blob/94b6fb348e19a0c5b0b73210bead4cf184736ae2/proofs/GeneralPosition.lean#L1620-L1705); a point of $`V`$ where the other forms are nonzero [`exists_ker_avoiding_all`](https://github.com/fredKratz/panel-mnl-conjecture1/blob/94b6fb348e19a0c5b0b73210bead4cf184736ae2/proofs/GeneralPosition.lean#L1002-L1113).
+> **Lean:** clearing denominators [`clearedTerm_eq_poleFunc`](https://github.com/fredKratz/panel-mnl-conjecture1/blob/94b6fb348e19a0c5b0b73210bead4cf184736ae2/proofs/GeneralPosition.lean#L1546-L1571); extension from $`\eta\gt 0`$ to all $`\eta`$ [`clearedSum_eq_zero_all`](https://github.com/fredKratz/panel-mnl-conjecture1/blob/94b6fb348e19a0c5b0b73210bead4cf184736ae2/proofs/GeneralPosition.lean#L1620-L1705); a point of $`V`$ where the other forms are nonzero [`exists_ker_avoiding_all`](https://github.com/fredKratz/panel-mnl-conjecture1/blob/94b6fb348e19a0c5b0b73210bead4cf184736ae2/proofs/GeneralPosition.lean#L1002-L1113).
 
 Evaluate on $`V^\circ`$. Consider $`P'\ne P`$ with $`N_{P'}\ne0`$. Since $`|P'|\le|P|`$, some $`(t,l)\in P`$ is not in $`P'`$. The factor $`L_{t+1,l}`$ then survives in the numerator of the term for $`P'`$, and it vanishes on $`V`$. So only the term for $`P`$ is left:
 
@@ -159,7 +159,7 @@ D=\sum_{j=0}^{Q-2}\binom{T-2}{j}(T-2-j)\,Q^{j+1}
 \ell(Q,T)=Q\,\ell(Q,T-1)+D,\qquad r(Q,T)=Q\,r(Q,T-1)-D .
 ```
 
-*First identity.* Compare the term $`j=i+1`$ of $`\ell(Q,T)`$ with $`Q`$ times the term $`j=i`$ of $`\ell(Q,T-1)`$. Both contain $`(T-3-i)Q^{i+2}`$. If $`i\ge Q-2`$, their binomial coefficients are equal. If $`i<Q-2`$, they are $`\binom{T-1}{i+1}`$ and $`\binom{T-2}{i}`$, which differ by $`\binom{T-2}{i+1}`$. That gives the term $`j=i+1`$ of $`D`$. The term $`j=0`$ of $`\ell(Q,T)`$ is the term $`j=0`$ of $`D`$.
+*First identity.* Compare the term $`j=i+1`$ of $`\ell(Q,T)`$ with $`Q`$ times the term $`j=i`$ of $`\ell(Q,T-1)`$. Both contain $`(T-3-i)Q^{i+2}`$. If $`i\ge Q-2`$, their binomial coefficients are equal. If $`i\lt Q-2`$, they are $`\binom{T-1}{i+1}`$ and $`\binom{T-2}{i}`$, which differ by $`\binom{T-2}{i+1}`$. That gives the term $`j=i+1`$ of $`D`$. The term $`j=0`$ of $`\ell(Q,T)`$ is the term $`j=0`$ of $`D`$.
 
 > **Lean:** [`ell_recursion`](https://github.com/fredKratz/panel-mnl-conjecture1/blob/94b6fb348e19a0c5b0b73210bead4cf184736ae2/proofs/RankBound.lean#L49-L81).
 
@@ -182,22 +182,22 @@ using $`k\binom nk=(n-k+1)\binom n{k-1}`$. $`\square`$
 By (1) and Propositions 3 and 4, under (G)
 
 ```math
-\dim M\le\ell(Q,T). \tag{3}
+\dim M\le\ell(Q,T).\qquad\qquad(3)
 ```
 
 > **Lean:** (3) is [`finrank_validMoments_le_ell`](https://github.com/fredKratz/panel-mnl-conjecture1/blob/94b6fb348e19a0c5b0b73210bead4cf184736ae2/proofs/RankBound.lean#L713-L721).
 
 ## 6. The constructed moments are independent
 
-An index $`i=(j,\mathbf t,s_1,s_2,\mathbf q,q_0)`$ is as in the paper: $`s_1`$ is the smallest period missing from $`\mathbf t`$, and $`t_r=r`$ for $`r\le j-(Q-2)`$. Attach to it
+An index $`i=(j,𝐭,s_1,s_2,𝐪,q_0)`$ is as in the paper: $`s_1`$ is the smallest period missing from $`𝐭`$, and $`t_r=r`$ for $`r\le j-(Q-2)`$. Attach to it
 
 ```math
-A_i=\{(t_a,q_a):t_a>s_1\},\qquad \pi_i=(s_2,q_0).
+A_i=\{(t_a,q_a):t_a\gt s_1\},\qquad \pi_i=(s_2,q_0).
 ```
 
 > **Lean:** the index is [`MomentIndex`](https://github.com/fredKratz/panel-mnl-conjecture1/blob/94b6fb348e19a0c5b0b73210bead4cf184736ae2/proofs/PanelMNL.lean#L1443-L1465), its moment [`paramMoment`](https://github.com/fredKratz/panel-mnl-conjecture1/blob/94b6fb348e19a0c5b0b73210bead4cf184736ae2/proofs/PanelMNL.lean#L1676-L1686). $`A_i`$ is [`tailPoles`](https://github.com/fredKratz/panel-mnl-conjecture1/blob/94b6fb348e19a0c5b0b73210bead4cf184736ae2/proofs/LinearIndependence.lean#L308-L310), $`\pi_i`$ is [`sPole`](https://github.com/fredKratz/panel-mnl-conjecture1/blob/94b6fb348e19a0c5b0b73210bead4cf184736ae2/proofs/LinearIndependence.lean#L305-L306).
 
-Since $`s_1`$ is the smallest missing period, $`s_2>s_1`$. Also $`s_2\notin\mathbf t`$, so $`A_i\cup\{\pi_i\}`$ is a labelled set. The periods of $`\mathbf t`$ below $`s_1`$ are $`1,\dots,s_1-1`$, and by the restriction on $`\mathbf t`$ there are at least $`j-(Q-2)`$ of them. So $`|A_i|\le Q-2`$ and $`|A_i\cup\{\pi_i\}|\le Q-1`$. This is exactly the range that Lemma 2 covers.
+Since $`s_1`$ is the smallest missing period, $`s_2\gt s_1`$. Also $`s_2\notin𝐭`$, so $`A_i\cup\{\pi_i\}`$ is a labelled set. The periods of $`𝐭`$ below $`s_1`$ are $`1,\dots,s_1-1`$, and by the restriction on $`𝐭`$ there are at least $`j-(Q-2)`$ of them. So $`|A_i|\le Q-2`$ and $`|A_i\cup\{\pi_i\}|\le Q-1`$. This is exactly the range that Lemma 2 covers.
 
 > **Lean:** [`s₁_lt_s₂`](https://github.com/fredKratz/panel-mnl-conjecture1/blob/94b6fb348e19a0c5b0b73210bead4cf184736ae2/proofs/LinearIndependence.lean#L289-L292), [`card_tailPoles`](https://github.com/fredKratz/panel-mnl-conjecture1/blob/94b6fb348e19a0c5b0b73210bead4cf184736ae2/proofs/LinearIndependence.lean#L315-L333), [`insert_mem_adm`](https://github.com/fredKratz/panel-mnl-conjecture1/blob/94b6fb348e19a0c5b0b73210bead4cf184736ae2/proofs/LinearIndependence.lean#L351-L375).
 
@@ -211,7 +211,7 @@ Since $`s_1`$ is the smallest missing period, $`s_2>s_1`$. Also $`s_2\notin\math
 
 **Lemma 5.** Let $`m_i`$ be the moment function with index $`i`$.
 
-(a) If $`s_1>s`$, then $`\Lambda_{s,b}(m_i)=0`$.
+(a) If $`s_1\gt s`$, then $`\Lambda_{s,b}(m_i)=0`$.
 
 > **Lean:** [`pairing_of_lt`](https://github.com/fredKratz/panel-mnl-conjecture1/blob/94b6fb348e19a0c5b0b73210bead4cf184736ae2/proofs/LinearIndependence.lean#L648-L674).
 
@@ -222,16 +222,16 @@ Since $`s_1`$ is the smallest missing period, $`s_2>s_1`$. Also $`s_2\notin\math
 (c) If $`s_1=s`$ and $`(q_1,\dots,q_{s-1})=(b_1,\dots,b_{s-1})`$, then
 
 ```math
-\Lambda_{s,b}(m_i)=\kappa_i\,E_b\,\Big(\mathbb 1\{b_s=q_0\}\,u_{A_i}-w_{s_2+1}(b_s,q_0)\,u_{A_i\cup\{\pi_i\}}\Big),\qquad E_b=\frac{\eta_{b_s}}{L_1}\prod_{t<s}\frac{\eta_{b_t}}{L_{t+1,b_t}},
+\Lambda_{s,b}(m_i)=\kappa_i\,E_b\,\Big(𝟙\{b_s=q_0\}\,u_{A_i}-w_{s_2+1}(b_s,q_0)\,u_{A_i\cup\{\pi_i\}}\Big),\qquad E_b=\frac{\eta_{b_s}}{L_1}\prod_{t\lt s}\frac{\eta_{b_t}}{L_{t+1,b_t}},
 ```
 
-where $`\kappa_i>0`$ does not depend on $`\eta`$ or $`b_s`$, and $`E_b>0`$ does not depend on $`i`$.
+where $`\kappa_i\gt 0`$ does not depend on $`\eta`$ or $`b_s`$, and $`E_b\gt 0`$ does not depend on $`i`$.
 
 > **Lean:** [`pairing_formula`](https://github.com/fredKratz/panel-mnl-conjecture1/blob/94b6fb348e19a0c5b0b73210bead4cf184736ae2/proofs/LinearIndependence.lean#L716-L755); $`\kappa_i`$ is [`commonWeight`](https://github.com/fredKratz/panel-mnl-conjecture1/blob/94b6fb348e19a0c5b0b73210bead4cf184736ae2/proofs/LinearIndependence.lean#L508-L512), positive by [`commonWeight_pos`](https://github.com/fredKratz/panel-mnl-conjecture1/blob/94b6fb348e19a0c5b0b73210bead4cf184736ae2/proofs/LinearIndependence.lean#L514-L516).
 
-*Proof.* (a) Here $`\mathbf t`$ contains $`1,\dots,s`$, so $`y_1,\dots,y_s`$ are fixed on the support of $`m_i`$. The sum is either empty or equal to $`\sum_ym_i(y)\,p(y\mid\eta)=0`$. (b) The sum is over an empty part of the support.
+*Proof.* (a) Here $`𝐭`$ contains $`1,\dots,s`$, so $`y_1,\dots,y_s`$ are fixed on the support of $`m_i`$. The sum is either empty or equal to $`\sum_ym_i(y)\,p(y\mid\eta)=0`$. (b) The sum is over an empty part of the support.
 
-(c) Use $`S^{\sigma_1}p=p^{\sigma_1}`$ and $`S^{\sigma_2}p=p^{\sigma_2}`$. The first term of $`m_i`$ gives $`\mathbb 1\{b_s=q_0\}`$ times the probability, under the chain with order $`(\mathbf t,s_1,s_2,\dots)`$, that $`y_{\mathbf t}=\mathbf q`$ and $`y_{s_1}=b_s`$. The second gives the probability, under the chain with order $`(\mathbf t,s_2,s_1,\dots)`$, that $`y_{\mathbf t}=\mathbf q`$, $`y_{s_2}=q_0`$ and $`y_{s_1}=b_s`$. Both are initial segments of a chain, so they can be written down as in Proposition 3. In the first, the denominators are $`L_1`$ and the $`L_{t_a+1,q_a}`$. The second has one more denominator, $`L_{s_2+1,q_0}`$, and one more weight, $`w_{s_2+1}(b_s,q_0)`$. All other weights agree, because in the first term $`b_s=q_0`$. Collect the pairs with $`t_a<s`$ into $`E_b`$ and those with $`t_a>s`$ into $`u_{A_i}`$. $`\square`$
+(c) Use $`S^{\sigma_1}p=p^{\sigma_1}`$ and $`S^{\sigma_2}p=p^{\sigma_2}`$. The first term of $`m_i`$ gives $`𝟙\{b_s=q_0\}`$ times the probability, under the chain with order $`(𝐭,s_1,s_2,\dots)`$, that $`y_{𝐭}=𝐪`$ and $`y_{s_1}=b_s`$. The second gives the probability, under the chain with order $`(𝐭,s_2,s_1,\dots)`$, that $`y_{𝐭}=𝐪`$, $`y_{s_2}=q_0`$ and $`y_{s_1}=b_s`$. Both are initial segments of a chain, so they can be written down as in Proposition 3. In the first, the denominators are $`L_1`$ and the $`L_{t_a+1,q_a}`$. The second has one more denominator, $`L_{s_2+1,q_0}`$, and one more weight, $`w_{s_2+1}(b_s,q_0)`$. All other weights agree, because in the first term $`b_s=q_0`$. Collect the pairs with $`t_a\lt s`$ into $`E_b`$ and those with $`t_a\gt s`$ into $`u_{A_i}`$. $`\square`$
 
 > **Lean:** the first term [`sum_first`](https://github.com/fredKratz/panel-mnl-conjecture1/blob/94b6fb348e19a0c5b0b73210bead4cf184736ae2/proofs/LinearIndependence.lean#L561-L577), the second [`sum_second`](https://github.com/fredKratz/panel-mnl-conjecture1/blob/94b6fb348e19a0c5b0b73210bead4cf184736ae2/proofs/LinearIndependence.lean#L579-L625), combined in [`pairing_of_agree`](https://github.com/fredKratz/panel-mnl-conjecture1/blob/94b6fb348e19a0c5b0b73210bead4cf184736ae2/proofs/LinearIndependence.lean#L687-L714).
 
@@ -239,15 +239,15 @@ where $`\kappa_i>0`$ does not depend on $`\eta`$ or $`b_s`$, and $`E_b>0`$ does 
 
 > **Lean:** [`momentFamily_linearlyIndependent`](https://github.com/fredKratz/panel-mnl-conjecture1/blob/94b6fb348e19a0c5b0b73210bead4cf184736ae2/proofs/LinearIndependence.lean#L929-L936).
 
-*Proof.* Let $`\sum_ic_im_i=0`$. We show that $`c_i=0`$ by induction on $`s_1`$. Fix $`s`$, and suppose that $`c_i=0`$ for all indices with $`s_1<s`$. Fix $`b_1,\dots,b_{s-1}`$ and apply $`\Lambda_{s,b}`$ for each value $`a`$ of $`b_s`$. By Lemma 5 only the indices with $`s_1=s`$ that agree with $`b_1,\dots,b_{s-1}`$ remain. Call this set $`I`$. After dividing by $`E_b`$, with $`d_i=\kappa_ic_i`$,
+*Proof.* Let $`\sum_ic_im_i=0`$. We show that $`c_i=0`$ by induction on $`s_1`$. Fix $`s`$, and suppose that $`c_i=0`$ for all indices with $`s_1\lt s`$. Fix $`b_1,\dots,b_{s-1}`$ and apply $`\Lambda_{s,b}`$ for each value $`a`$ of $`b_s`$. By Lemma 5 only the indices with $`s_1=s`$ that agree with $`b_1,\dots,b_{s-1}`$ remain. Call this set $`I`$. After dividing by $`E_b`$, with $`d_i=\kappa_ic_i`$,
 
 ```math
-\sum_{i\in I}d_i\Big(\mathbb 1\{a=q_0^i\}\,u_{A_i}-w_{s_2^i+1}(a,q_0^i)\,u_{A_i\cup\{\pi_i\}}\Big)=0\qquad\text{for all }a\text{ and all }\eta>0. \tag{4}
+\sum_{i\in I}d_i\Big(𝟙\{a=q_0^i\}\,u_{A_i}-w_{s_2^i+1}(a,q_0^i)\,u_{A_i\cup\{\pi_i\}}\Big)=0\qquad\text{for all }a\text{ and all }\eta\gt 0.\qquad\qquad(4)
 ```
 
 > **Lean:** the induction on $`s_1`$ is [`coeff_eq_zero`](https://github.com/fredKratz/panel-mnl-conjecture1/blob/94b6fb348e19a0c5b0b73210bead4cf184736ae2/proofs/LinearIndependence.lean#L815-L895).
 
-Suppose some $`d_i\ne0`$, and choose such an $`i`$ with $`|A_i|`$ as large as possible. Let $`S=A_i\cup\{\pi_i\}`$. By Lemma 2 the functions $`u_P`$ with $`|P|\le Q-1`$ are independent, so the coefficient of $`u_S`$ in (4) is zero. The first kind of term does not contribute to it, because $`A_{i'}=S`$ would mean $`|A_{i'}|>|A_i|`$. For $`\pi\in S`$ let $`g_\pi`$ be the sum of the $`d_{i'}`$ over $`i'\in I`$ with $`\pi_{i'}=\pi`$ and $`A_{i'}=S\setminus\{\pi\}`$. Then
+Suppose some $`d_i\ne0`$, and choose such an $`i`$ with $`|A_i|`$ as large as possible. Let $`S=A_i\cup\{\pi_i\}`$. By Lemma 2 the functions $`u_P`$ with $`|P|\le Q-1`$ are independent, so the coefficient of $`u_S`$ in (4) is zero. The first kind of term does not contribute to it, because $`A_{i'}=S`$ would mean $`|A_{i'}|\gt |A_i|`$. For $`\pi\in S`$ let $`g_\pi`$ be the sum of the $`d_{i'}`$ over $`i'\in I`$ with $`\pi_{i'}=\pi`$ and $`A_{i'}=S\setminus\{\pi\}`$. Then
 
 ```math
 \sum_{\pi=(t,l)\in S}g_\pi\,w_{t+1}(a,l)=0\quad\text{for all }a,\qquad\text{that is,}\qquad\sum_{(t,l)\in S}g_{(t,l)}\,L_{t+1,l}=0 .
@@ -276,7 +276,7 @@ Assume (G). The $`m_i`$ are valid moments by the paper's main theorem (`th:MainT
 **The paper's empirical specification** (`EmpiricalSpec`) is
 
 ```math
-z_t(q,Y_{t-1},X,\theta)=\gamma_q\,\mathbb 1\{Y_{t-1}=q\}+X_{t,q}\,\beta .
+z_t(q,Y_{t-1},X,\theta)=\gamma_q\,𝟙\{Y_{t-1}=q\}+X_{t,q}\,\beta .
 ```
 
 It is a special case of the linear specification. The off-diagonal state-dependence terms are zero, and the alternative-specific covariates share one coefficient. These restrictions pick out a set of measure zero in the general parameter space, so a statement about almost every general parameter says nothing about it. Two facts carry over:
